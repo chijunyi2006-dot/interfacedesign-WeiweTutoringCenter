@@ -1,7 +1,8 @@
 """python manage.py test tracking：驗證兩個 API 的成功與失敗情況。"""
 import json
 
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
+from django.utils import timezone
 
 from .models import Feedback, UIEvent
 
@@ -96,19 +97,52 @@ class EventApiTests(TestCase):
         self.assertEqual(response.status_code, 413)
 
 
+WHO = {"student_id": "b11317050", "name": " 王小明 ", "group_no": 1}
+
+
 class FeedbackApiTests(TestCase):
     def post(self, payload, client=None):
         client = client or Client()
         return client.post("/api/feedback/", json.dumps(payload), content_type="application/json")
 
     def test_saves_feedback(self):
-        response = self.post({"page_id": "courses", "rating": "dislike", "comment": " 找不到費用 "})
+        response = self.post({**WHO, "page_id": "courses", "rating": "dislike", "comment": " 找不到費用 "})
         self.assertEqual(response.status_code, 200)
         record = Feedback.objects.get(id=response.json()["id"])
         self.assertEqual((record.page_id, record.rating, record.comment), ("courses", "dislike", "找不到費用"))
+        # 學號轉大寫、姓名去空白、組別存成數字
+        self.assertEqual((record.student_id, record.name, record.group_no), ("B11317050", "王小明", 1))
+        self.assertEqual(record.group_label, "第 01 組")
+
+    def test_student_id_format_message(self):
+        response = self.post({**WHO, "student_id": "111317050", "page_id": "home", "rating": "like", "comment": "好用"})
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("學號格式不符", response.json()["message"])
+        ok = self.post({**WHO, "student_id": "m11317050", "page_id": "home", "rating": "like", "comment": "好用"})
+        self.assertEqual(ok.status_code, 200)
+        self.assertEqual(Feedback.objects.get().student_id, "M11317050")
+
+    def test_group_accepts_numeric_string(self):
+        response = self.post({**WHO, "group_no": "07", "page_id": "home", "rating": "like", "comment": "好用"})
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(Feedback.objects.get().group_no, 7)
+
+    def test_student_fields_are_required_and_validated(self):
+        base = {**WHO, "page_id": "home", "rating": "like", "comment": "好用"}
+        bad = ({"student_id": ""}, {"student_id": "   "}, {"student_id": "B1"}, {"student_id": "B113-1705"},
+               {"student_id": 11317050}, {"student_id": "111317050"}, {"student_id": "B1131705"},
+               {"student_id": "B113170500"}, {"student_id": "１11317050"}, {"name": ""}, {"name": "  "}, {"name": "字" * 31}, {"name": ["王"]},
+               {"group_no": None}, {"group_no": 0}, {"group_no": 100}, {"group_no": 1.5}, {"group_no": True},
+               {"group_no": "一"})
+        for change in bad:
+            self.assertEqual(self.post({**base, **change}).status_code, 400, change)
+        for key in ("student_id", "name", "group_no"):
+            payload = dict(base); payload.pop(key)
+            self.assertEqual(self.post(payload).status_code, 400, key)
+        self.assertEqual(Feedback.objects.count(), 0)
 
     def test_rejects_bad_input(self):
-        base = {"page_id": "home", "rating": "like", "comment": "好用"}
+        base = {**WHO, "page_id": "home", "rating": "like", "comment": "好用"}
         for change in ({"page_id": "hacker"}, {"rating": "meh"}, {"comment": "   "}, {"comment": "字" * 2001}, {"comment": 5},
                        {"page_id": ["home"]}, {"page_id": {"a": 1}}, {"rating": ["like"]}):
             self.assertEqual(self.post({**base, **change}).status_code, 400, change)
@@ -116,4 +150,92 @@ class FeedbackApiTests(TestCase):
 
     def test_missing_csrf_is_403(self):
         strict = Client(enforce_csrf_checks=True)
-        self.assertEqual(self.post({"page_id": "home", "rating": "like", "comment": "好用"}, strict).status_code, 403)
+        self.assertEqual(self.post({**WHO, "page_id": "home", "rating": "like", "comment": "好用"}, strict).status_code, 403)
+
+
+# 測試時 DEBUG=False，正式設定的 CompressedManifest 需要先 collectstatic；測試改用一般的靜態檔儲存
+@override_settings(STORAGES={
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+})
+class StatsTests(TestCase):
+    """統計頁：權限、各頁停留時間、功能排行、CSV。"""
+
+    def add(self, n, event_type, page_id, target_id="page", session="s1", **data):
+        UIEvent.objects.create(event_id=f"e{UIEvent.objects.count()}-{n}", session_id=session, seq=n,
+                               event_type=event_type, page_id=page_id, target_id=target_id,
+                               occurred_at=timezone.now(), data=data)
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+        self.staff = User.objects.create_user("admin", password="pw-12345!", is_staff=True)
+        self.normal = User.objects.create_user("student", password="pw-12345!")
+        # 首頁：2 次瀏覽（2 位訪客），停留 10 秒＋20 秒＋超長的一段（應被限制在 30 分鐘）
+        self.add(1, "page_view", "home", session="s1")
+        self.add(2, "page_duration", "home", session="s1", visible_ms=10_000, reason="pagehide")
+        self.add(3, "page_view", "home", session="s2")
+        self.add(4, "page_duration", "home", session="s2", visible_ms=20_000, reason="hidden")
+        self.add(5, "page_duration", "home", session="s2", visible_ms=99_999_999, reason="pagehide")
+        # 師資頁：1 次瀏覽、停留 5 秒
+        self.add(6, "page_view", "teachers", session="s1")
+        self.add(7, "page_duration", "teachers", session="s1", visible_ms=5_000)
+        # 功能：導覽列點師資 3 次（2 位訪客）、搜尋 1 次（0 筆結果）、篩選 1 次
+        for i, s in enumerate(["s1", "s1", "s2"]):
+            self.add(10 + i, "nav_click", "home", "nav_teachers", session=s)
+        self.add(20, "search", "teachers", "teacherKeyword", keyword_length=3, result_count=0)
+        self.add(21, "filter_change", "courses", "filter_category", filter_name="category", selected_value="研究所")
+        Feedback.objects.create(student_id="B11317050", name="王小明", group_no=1, page_id="home", rating="like", comment="讚")
+        Feedback.objects.create(page_id="home", rating="dislike", comment="舊資料沒有學號")
+
+    def test_only_staff_can_open(self):
+        for url in ("/stats/", "/stats/feedback.csv", "/stats/events.csv"):
+            self.assertEqual(self.client.get(url).status_code, 302, url)          # 未登入 → 導到登入頁
+            self.client.force_login(self.normal)
+            self.assertEqual(self.client.get(url).status_code, 302, url)          # 一般會員也不行
+            self.client.logout()
+
+    def test_numbers(self):
+        from .stats import MAX_SEGMENT_MS, build_stats
+        stats = build_stats()
+        pages = {row["page_id"]: row for row in stats["pages"]}
+        self.assertEqual((pages["home"]["views"], pages["home"]["visitors"]), (2, 2))
+        self.assertEqual(pages["home"]["total_ms"], 10_000 + 20_000 + MAX_SEGMENT_MS)
+        self.assertEqual(pages["teachers"]["avg_text"], "5 秒")
+        top = stats["features"][0]
+        self.assertEqual((top["target_id"], top["count"], top["visitors"], top["label"]),
+                         ("nav_teachers", 3, 2, "導覽列／頁尾：師資介紹"))
+        self.assertEqual((stats["search"]["total"], stats["search"]["zero"]), (1, 1))
+        self.assertEqual(stats["filters"][0], {"filter": "類別", "value": "研究所", "count": 1})
+        self.assertEqual(stats["summary"]["visitors"], 2)
+        self.assertEqual(stats["summary"]["feedback"], 2)
+        groups = {row["group"]: row["count"] for row in stats["groups"]}
+        self.assertEqual(groups["第 01 組"], 1)
+
+    def test_page_renders_for_staff(self):
+        self.client.force_login(self.staff)
+        for period in ("all", "1", "7", "30", "bogus"):
+            response = self.client.get("/stats/", {"period": period})
+            self.assertEqual(response.status_code, 200, period)
+        html = response.content.decode()
+        self.assertIn("各頁面停留時間", html)
+        self.assertIn("導覽列／頁尾：師資介紹", html)
+        self.assertIn("B11317050", html)
+        self.assertNotIn("js/tracker.js", html)       # 統計頁本身不載入 tracker，不記錄
+        self.assertNotIn('id="trackerBar"', html)
+        self.assertIn("<td class=\"nowrap\">首頁</td>", html)  # 回饋列表的頁面顯示中文名稱
+
+    def test_csv_downloads(self):
+        self.client.force_login(self.staff)
+        feedback_csv = b"".join(self.client.get("/stats/feedback.csv").streaming_content).decode("utf-8")
+        self.assertTrue(feedback_csv.startswith("﻿編號,組別,學號,姓名"))
+        self.assertIn("B11317050,王小明,首頁,有幫助,讚", feedback_csv)
+        events_csv = b"".join(self.client.get("/stats/events.csv").streaming_content).decode("utf-8")
+        self.assertEqual(events_csv.count("\r\n"), 1 + UIEvent.objects.count())
+
+    def test_empty_database(self):
+        UIEvent.objects.all().delete()
+        Feedback.objects.all().delete()
+        self.client.force_login(self.staff)
+        response = self.client.get("/stats/")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn("這段期間還沒有資料", response.content.decode())

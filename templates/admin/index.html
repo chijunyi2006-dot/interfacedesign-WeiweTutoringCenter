@@ -1,0 +1,9 @@
+{% extends "admin/index.html" %}
+{% comment %}後台首頁右側加一個「網站使用統計」入口（/stats/，tracking/views.py 的 stats_dashboard）{% endcomment %}
+{% block sidebar %}
+  <div class="module">
+    <h2>網站使用統計</h2>
+    <p style="padding: 8px 12px; margin: 0;"><a href="{% url 'stats_dashboard' %}">查看頁面停留時間、功能使用排行、意見回饋統計 →</a></p>
+  </div>
+  {{ block.super }}
+{% endblock %}

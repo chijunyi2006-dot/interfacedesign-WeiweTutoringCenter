@@ -46,6 +46,7 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'school',  # Add your app here
     'tracking',  # Week11：操作紀錄（/api/events/）與意見回饋（/api/feedback/）
+    'accounts',  # 會員註冊（/register/）、註銷帳號（/account/close/）
 ]
 
 MIDDLEWARE = [
@@ -103,6 +104,7 @@ AUTH_PASSWORD_VALIDATORS = [
     },
     {
         'NAME': 'django.contrib.auth.password_validation.MinimumLengthValidator',
+        'OPTIONS': {'min_length': 6},  # 與註冊規則一致：密碼至少 6 碼
     },
     {
         'NAME': 'django.contrib.auth.password_validation.CommonPasswordValidator',

@@ -1,18 +1,25 @@
 """
 接收前端資料的兩個 API（都只收 POST、都要 CSRF token）：
   POST /api/events/    ← static/js/tracker.js 每記一筆就送一筆
-  POST /api/feedback/  ← static/js/feedback.js 送出意見回饋
+  POST /api/feedback/  ← static/js/feedback.js 送出意見回饋（學號、姓名、組別必填）
+統計頁（只有管理員）：GET /stats/、/stats/feedback.csv、/stats/events.csv
 成功回 {"success": true, "id": 紀錄編號}；失敗回 {"success": false, "message": 原因} 與 400。
 """
+import csv
 import json
+import re
 
+from django.contrib.admin.views.decorators import staff_member_required
 from django.db import IntegrityError, transaction
-from django.http import JsonResponse
+from django.http import JsonResponse, StreamingHttpResponse
+from django.shortcuts import render
+from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
 
 from .models import Feedback, UIEvent
+from .stats import PERIODS, build_stats, filter_events, page_label
 
 REQUIRED_EVENT_FIELDS = ["event_id", "session_id", "seq", "event_type", "page_id", "occurred_at"]
 # data 白名單（與 tracker.js 的 ALLOWED_FIELDS、《tracker事件與欄位定義.md》第 5 節一致）。
@@ -21,6 +28,10 @@ DATA_FIELDS = {"result_count", "keyword_length", "filter_name", "selected_value"
                "visible_ms", "reason", "dialog", "field", "rating"}
 MAX_DATA_TEXT = 60           # 字串值最多 60 字（與前端 cleanData 相同）
 MAX_SEQ = 2_147_483_647      # PostgreSQL integer 上限，超過會讓 Neon 回 500
+STUDENT_ID_PATTERN = re.compile(r"^[A-Z][A-Z0-9]{8}$")  # 9 碼、第一碼是英文字母，例：B11317050（存成大寫）
+STUDENT_ID_ERROR = "學號格式不符（需為 9 碼，第一碼為英文字母，例如 B11317050）"
+MAX_NAME_LENGTH = 30
+MAX_GROUP_NO = 99
 FEEDBACK_PAGES = {"home", "courses", "courses_detail", "teachers", "rankings", "contact", "member", "login"}
 MAX_EVENT_BYTES = 10_000     # 一筆事件只有幾百 bytes，擋掉異常大的請求
 MAX_FEEDBACK_BYTES = 30_000  # 意見最多 2000 字；中文在 JSON 裡最多 6 bytes/字，留足空間
@@ -130,6 +141,27 @@ def receive_feedback(request):
     rating = payload.get("rating")
     comment = payload.get("comment")
 
+    # 學號、姓名、組別：三個都必填
+    student_id = payload.get("student_id")
+    name = payload.get("name")
+    group_no = payload.get("group_no")
+    if not isinstance(student_id, str) or not student_id.strip():
+        return _error("請填寫學號")
+    student_id = student_id.strip().upper()
+    if not STUDENT_ID_PATTERN.match(student_id):
+        return _error(STUDENT_ID_ERROR)
+    if not isinstance(name, str):
+        return _error("請填寫姓名")
+    name = name.replace("\x00", "").strip()
+    if not name:
+        return _error("請填寫姓名")
+    if len(name) > MAX_NAME_LENGTH:
+        return _error(f"姓名不可超過 {MAX_NAME_LENGTH} 字")
+    if isinstance(group_no, str) and group_no.strip().isdigit():   # 容許 "01" 這種字串
+        group_no = int(group_no)
+    if isinstance(group_no, bool) or not isinstance(group_no, int) or not 1 <= group_no <= MAX_GROUP_NO:
+        return _error(f"請填寫組別（1～{MAX_GROUP_NO} 的數字）")
+
     if not isinstance(page_id, str) or page_id not in FEEDBACK_PAGES:  # 先確認是字串：陣列放進 set 比對會丟 TypeError
         return _error("頁面識別碼錯誤")
     if rating not in ("like", "dislike"):
@@ -142,5 +174,67 @@ def receive_feedback(request):
     if len(comment) > 2000:
         return _error("意見不可超過 2000 字")
 
-    record = Feedback.objects.create(page_id=page_id, rating=rating, comment=comment)
+    record = Feedback.objects.create(student_id=student_id, name=name, group_no=group_no,
+                                     page_id=page_id, rating=rating, comment=comment)
     return JsonResponse({"success": True, "message": "感謝你的回饋，意見已儲存！", "id": record.id})
+
+
+# =========================================================
+# 統計頁（只有管理員能看）：GET /stats/、/stats/feedback.csv、/stats/events.csv
+# =========================================================
+
+def _period(request):
+    period = request.GET.get("period", "all")
+    return period if period in dict(PERIODS) else "all"
+
+
+@staff_member_required
+def stats_dashboard(request):
+    period = _period(request)
+    context = build_stats(period)
+    context.update(period=period, periods=PERIODS, generated_at=timezone.localtime())
+    return render(request, "stats.html", context)
+
+
+class _Echo:
+    def write(self, value):
+        return value
+
+
+def _csv_response(filename, header, rows):
+    writer = csv.writer(_Echo())
+
+    def generate():
+        yield "﻿"                      # BOM：讓 Excel 正確顯示中文
+        yield writer.writerow(header)
+        for row in rows:
+            yield writer.writerow(row)
+
+    response = StreamingHttpResponse(generate(), content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    return response
+
+
+def _local(dt):
+    return timezone.localtime(dt).strftime("%Y-%m-%d %H:%M:%S")
+
+
+@staff_member_required
+def stats_feedback_csv(request):
+    _, feedback = filter_events(_period(request))
+    rows = (
+        (f.id, f.group_no or "", f.student_id, f.name, page_label(f.page_id), f.get_rating_display(), f.comment, _local(f.created_at))
+        for f in feedback.order_by("id").iterator()
+    )
+    return _csv_response("feedback.csv", ["編號", "組別", "學號", "姓名", "頁面", "評價", "意見", "送出時間"], rows)
+
+
+@staff_member_required
+def stats_events_csv(request):
+    events, _ = filter_events(_period(request))
+    rows = (
+        (e.id, e.session_id, e.seq, e.event_type, e.page_id, e.target_id, _local(e.occurred_at),
+         json.dumps(e.data, ensure_ascii=False), e.ui_version, e.test_phase)
+        for e in events.order_by("id").iterator()
+    )
+    return _csv_response("events.csv", ["編號", "訪客(session)", "順序", "事件種類", "頁面", "元件", "發生時間", "附加資料", "介面版本", "測試階段"], rows)

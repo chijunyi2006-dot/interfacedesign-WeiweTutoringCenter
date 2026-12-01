@@ -18,6 +18,7 @@ from django.contrib import admin
 from django.urls import include, path
 from django.contrib.auth import views as auth_views
 from school import views  # 從 school app 引入 views
+from accounts.forms import LoginForm
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -30,8 +31,10 @@ urlpatterns = [
     path('contact/', views.contact, name='contact'),
     path('member/', views.member, name='member'),
 
-    path('login/', auth_views.LoginView.as_view(template_name='login.html'), name='login'),
+    # 登入：換成 accounts.forms.LoginForm，已註銷的帳號會顯示「此帳號已註銷」
+    path('login/', auth_views.LoginView.as_view(template_name='login.html', authentication_form=LoginForm), name='login'),
     path('logout/', auth_views.LogoutView.as_view(), name='logout'),
 
     path('', include('tracking.urls')),  # Week11：/api/events/、/api/feedback/
+    path('', include('accounts.urls')),  # 註冊 /register/、註銷 /account/close/
 ]

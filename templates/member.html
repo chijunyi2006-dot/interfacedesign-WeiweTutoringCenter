@@ -74,5 +74,12 @@
       {% endfor %}
     </div>
   </section>
+
+  <!-- 帳號設定：註銷帳號（停用、資料保留，由管理員決定是否刪除） -->
+  <section class="member-block account-settings">
+    <h2 class="bar-title">{% include "partials/icon.html" with name="user" %}帳號設定</h2>
+    <p class="muted">帳戶名：{{ user.username }}｜註冊日期：{{ user.date_joined|date:"Y-m-d" }}</p>
+    <p><a class="btn btn-outline btn-sm btn-danger-outline" href="{% url 'close_account' %}">註銷帳號</a></p>
+  </section>
 </div>
 {% endblock %}

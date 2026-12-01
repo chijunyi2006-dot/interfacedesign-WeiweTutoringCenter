@@ -1,6 +1,7 @@
 // =========================================================
 // feedback.js － 意見回饋表單（Week11）
 // 把「有幫助／沒幫助」與意見，用 fetch 以 JSON 送到 /api/feedback/（Django 存進 Feedback 資料表）。
+// 學號、姓名、組別必填；這三欄只送到 /api/feedback/，不會寫進操作紀錄。
 // 流程：檢查必填 → 帶 CSRF token 送出 → 成功才清空表單、失敗保留輸入 → 顯示結果與回饋編號。
 // 這支只負責「意見」；操作紀錄仍由 tracker.js 負責。
 // =========================================================
@@ -24,8 +25,23 @@ document.addEventListener("DOMContentLoaded", function () {
     event.preventDefault();
     if (sending) return;
 
+    const studentId = form.elements.student_id.value.trim().toUpperCase();
+    const name = form.elements.name.value.trim();
+    const groupNo = Number(form.elements.group_no.value);
     const rating = form.querySelector('input[name="rating"]:checked');
     const comment = form.elements.comment.value.trim();
+    if (!studentId) { message.textContent = "請填寫學號。"; form.elements.student_id.focus(); return; }
+    if (!/^[A-Z][A-Z0-9]{8}$/.test(studentId)) {   // 9 碼、第一碼是英文字母（與後端相同）
+      message.textContent = "學號格式不符（需為 9 碼，第一碼為英文字母，例如 B11317050）。";
+      form.elements.student_id.focus();
+      return;
+    }
+    if (!name) { message.textContent = "請填寫姓名。"; form.elements.name.focus(); return; }
+    if (!Number.isInteger(groupNo) || groupNo < 1 || groupNo > 99) {
+      message.textContent = "請填寫組別（1～99 的數字）。";
+      form.elements.group_no.focus();
+      return;
+    }
     if (!rating) { message.textContent = "請先選擇「有幫助」或「沒幫助」。"; return; }
     if (!comment) { message.textContent = "請填寫意見。"; form.elements.comment.focus(); return; }
 
@@ -40,7 +56,10 @@ document.addEventListener("DOMContentLoaded", function () {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json", "X-CSRFToken": token },
-        body: JSON.stringify({ page_id: currentPageId(), rating: rating.value, comment: comment }),
+        body: JSON.stringify({
+          student_id: studentId, name: name, group_no: groupNo,
+          page_id: currentPageId(), rating: rating.value, comment: comment,
+        }),
       });
       if (response.status === 403) throw new Error("驗證失敗，請重新整理頁面再試。");
 
@@ -48,7 +67,9 @@ document.addEventListener("DOMContentLoaded", function () {
       if (!response.ok || !result.success) throw new Error(result.message || "送出失敗，請稍後再試。");
 
       message.textContent = result.message + " 回饋編號：" + result.id;
-      form.reset();                       // 成功才清空；失敗會保留使用者輸入
+      // 成功才清空意見與評價；學號、姓名、組別保留，同一個人下次回饋不用再打。失敗會保留全部輸入
+      form.querySelectorAll('input[name="rating"]').forEach(input => { input.checked = false; });
+      form.elements.comment.value = "";
       if (window.UITracker) UITracker.track("feedback_submit", "feedback-form", { rating: rating.value });
     } catch (error) {
       message.textContent = "未能確認送出成功：" + error.message;

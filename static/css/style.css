@@ -620,6 +620,12 @@ body.has-compare .site-footer { padding-bottom: 90px; }
 .feedback-form textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; resize: vertical; }
 .feedback-form textarea:focus { outline: 3px solid var(--navy-soft); border-color: var(--navy); }
 .feedback-message { margin: 0; min-height: 1.4em; font-weight: 600; color: var(--navy); }
+.feedback-identity { display: grid; grid-template-columns: 1.2fr 1fr .6fr; gap: 12px; }
+.feedback-form input[type="text"], .feedback-form input[type="number"] {
+  width: 100%; min-width: 0; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff;
+}
+.feedback-form input[type="text"]:focus, .feedback-form input[type="number"]:focus { outline: 3px solid var(--navy-soft); border-color: var(--navy); }
+@media (max-width: 560px) { .feedback-identity { grid-template-columns: 1fr 1fr; } .feedback-identity .form-row:first-child { grid-column: 1 / -1; } }
 
 /* ===== Week 10：榜單圖表、表單驗證練習 ===== */
 .chart-box { margin: 16px 0; padding: 16px; }
@@ -632,3 +638,60 @@ body.has-compare .site-footer { padding-bottom: 90px; }
 .demo-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .demo-form input { flex: 1 1 220px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; font: inherit; }
 .demo-form-status { min-height: 1.5em; margin: 10px 0 0; font-weight: 700; color: var(--navy-dark); }
+
+/* ===== 統計頁（/stats/，只有管理員） ===== */
+.stats-page { background: #f5f6fa; }
+.stats-header { background: #fff; border-bottom: 1px solid var(--line); padding: 18px 0 14px; }
+.stats-header-inner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.stats-header h1 { margin: 0; color: var(--navy); font-size: 1.5rem; }
+.stats-header p { margin: 4px 0 0; }
+.stats-links { display: flex; gap: 8px; }
+.stats-main { padding: 20px 0 48px; display: grid; gap: 20px; }
+.stats-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.stats-periods { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 999px; background: #fff; padding: 3px; gap: 2px; }
+.stats-period { padding: 6px 14px; border-radius: 999px; color: var(--navy); text-decoration: none; font-weight: 600; font-size: .9rem; }
+.stats-period:hover { background: #eef0f8; }
+.stats-period.is-active { background: var(--navy); color: #fff; }
+.stats-downloads { display: flex; flex-wrap: wrap; gap: 8px; }
+.stats-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.stats-tile { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; }
+.stats-tile span { color: var(--muted); font-size: .85rem; }
+.stats-tile b { color: #1f2430; font-size: 1.6rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stats-empty { background: #fff; border: 1px dashed var(--line); border-radius: 12px; padding: 16px; margin: 0; text-align: center; color: var(--muted); }
+.stats-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; min-width: 0; }
+.stats-card h2 { margin: 0 0 4px; font-size: 1.15rem; color: var(--navy); }
+.stats-card h3 { margin: 18px 0 8px; font-size: 1rem; }
+.stats-card > p { margin: 4px 0 12px; }
+.stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; }
+.stats-grid > .stats-card { margin: 0; }
+.stats-chart { position: relative; margin: 8px 0 16px; }
+.stats-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
+.stats-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.stats-card > .stats-table, .stats-grid .stats-table { border: 1px solid var(--line); border-radius: 10px; }
+.stats-table th, .stats-table td { padding: 8px 10px; border-bottom: 1px solid #eceef3; text-align: left; vertical-align: top; }
+.stats-table thead th { background: #f3f4f8; color: #444; font-weight: 600; white-space: nowrap; }
+.stats-table tbody th { font-weight: 600; }
+.stats-table tbody tr:last-child > * { border-bottom: 0; }
+.stats-table tbody tr:hover { background: #fafbfd; }
+.stats-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.stats-table .nowrap { white-space: nowrap; }
+.stats-code { display: block; color: var(--muted); font-weight: 400; font-size: .75rem; word-break: break-all; }
+.stats-comment { min-width: 220px; white-space: pre-wrap; word-break: break-word; }
+@media (max-width: 560px) {
+  .stats-card { padding: 14px; }
+  .stats-grid { grid-template-columns: 1fr; }
+  .stats-periods { border-radius: 14px; width: 100%; }
+  .stats-period { flex: 1 1 40%; text-align: center; }
+}
+
+/* ===== 會員註冊／註銷（templates/register.html、close_account.html） ===== */
+.login-card .field { display: grid; gap: 6px; }
+.login-card .field label { font-weight: 600; font-size: .95rem; }
+.login-card input[type="checkbox"] { width: auto; }
+.login-card input[aria-invalid="true"] { border-color: #c0392b; }
+.field-help { margin: 0; color: var(--muted); font-size: .8rem; }
+.login-card .alert { margin: 0; font-size: .92rem; line-height: 1.6; }
+.btn-danger { background: #c0392b; color: #fff; }
+.btn-danger-outline { color: #c0392b; border-color: #e3b2ac; }
+.nav-register { font-weight: 600; color: var(--navy); }
+.account-settings p { margin: 8px 0; }

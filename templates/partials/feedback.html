@@ -1,6 +1,7 @@
 <!--
   意見回饋區（Week11）：目前只有首頁使用（由 index.html 引入）。
   送出由 static/js/feedback.js 處理：POST 到 {% url 'receive_feedback' %}，後端存進 Feedback 資料表。
+  學號、姓名、組別必填（後端 receive_feedback 也會再檢查）；這三欄不會進到操作紀錄（tracker.js）。
   data-page-id 由 feedback.js 依網址自動填入（home、courses、teachers…），與 tracker.js 的 page_id 相同。
 -->
 <section class="feedback-section" aria-labelledby="feedback-title">
@@ -9,6 +10,21 @@
     <p class="muted">這個頁面對你有幫助嗎？歡迎留下評價與建議。</p>
     <form id="feedback-form" class="feedback-form" data-api-url="{% url 'receive_feedback' %}" novalidate>
       {% csrf_token %}
+      <div class="feedback-identity">
+        <div class="form-row">
+          <label for="feedback-student-id">學號（必填，9 碼）</label>
+          <input id="feedback-student-id" name="student_id" type="text" required maxlength="9"
+                 pattern="[A-Za-z][A-Za-z0-9]{8}" autocomplete="off" placeholder="例如：B11317050">
+        </div>
+        <div class="form-row">
+          <label for="feedback-name">姓名（必填）</label>
+          <input id="feedback-name" name="name" type="text" required maxlength="30" autocomplete="name" placeholder="例如：王小明">
+        </div>
+        <div class="form-row">
+          <label for="feedback-group">組別（必填）</label>
+          <input id="feedback-group" name="group_no" type="number" required min="1" max="99" step="1" inputmode="numeric" placeholder="例如：1">
+        </div>
+      </div>
       <fieldset class="form-row feedback-rating">
         <legend>頁面評價（必填）</legend>
         <label class="rating-option">
@@ -24,7 +40,7 @@
         <label for="feedback-comment">你的意見（必填，最多 2000 字）</label>
         <textarea id="feedback-comment" name="comment" rows="4" maxlength="2000" required
                   placeholder="例如：找不到課程費用、篩選很好用……"></textarea>
-        <p class="muted small">請勿填寫密碼、電話等敏感個人資訊。</p>
+        <p class="muted small">學號、姓名、組別只供課程統計使用，只有管理員看得到；意見欄請勿填寫密碼、電話等敏感個人資訊。</p>
       </div>
       <button id="feedback-submit" class="btn btn-primary" type="submit">{% include "partials/icon.html" with name="send" %}送出回饋</button>
       <p id="feedback-message" class="feedback-message" role="status" aria-live="polite"></p>

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}註冊會員{% endblock %}
+
+{% block content %}
+<!-- 會員註冊（accounts/views.py 的 register）：帳戶名只能英文與數字、至少 2 碼；密碼至少 6 碼 -->
+<div class="container page login-page">
+  <form id="registerForm" class="login-card" method="post" action="{% url 'register' %}" novalidate>
+    {% csrf_token %}
+    <div class="login-brand">
+      <span class="brand-mark">偉文</span>
+      <span class="brand-name">雲林偉文</span>
+    </div>
+    <h1>註冊雲端學習中心帳號</h1>
+
+    {% if form.non_field_errors %}<div class="alert alert-error">{{ form.non_field_errors|join:" " }}</div>{% endif %}
+
+    <div class="field">
+      <label for="id_username">帳戶名</label>
+      <input id="id_username" name="username" type="text" autocomplete="username" maxlength="30"
+             value="{{ form.username.value|default:'' }}" placeholder="英文字母或數字，至少 2 碼"
+             aria-describedby="username-help{% if form.username.errors %} username-error{% endif %}"{% if form.username.errors %} aria-invalid="true"{% endif %} required>
+      <p id="username-help" class="field-help">只能使用英文字母與數字，至少 2 碼（例如 wang01）</p>
+      {% if form.username.errors %}<p id="username-error" class="field-error">{{ form.username.errors.0 }}</p>{% endif %}
+    </div>
+
+    <div class="field">
+      <label for="id_password1">密碼</label>
+      <input id="id_password1" name="password1" type="password" autocomplete="new-password" placeholder="至少 6 碼"
+             aria-describedby="password1-help{% if form.password1.errors %} password1-error{% endif %}"{% if form.password1.errors %} aria-invalid="true"{% endif %} required>
+      <p id="password1-help" class="field-help">至少 6 碼</p>
+      {% if form.password1.errors %}<p id="password1-error" class="field-error">{{ form.password1.errors.0 }}</p>{% endif %}
+    </div>
+
+    <div class="field">
+      <label for="id_password2">確認密碼</label>
+      <input id="id_password2" name="password2" type="password" autocomplete="new-password" placeholder="再輸入一次密碼"
+             {% if form.password2.errors %}aria-describedby="password2-error" aria-invalid="true" {% endif %}required>
+      {% if form.password2.errors %}<p id="password2-error" class="field-error">{{ form.password2.errors.0 }}</p>{% endif %}
+    </div>
+
+    <input type="hidden" name="next" value="{{ next|default:'' }}">
+    <button class="btn btn-primary btn-block" type="submit">註冊</button>
+    <p class="center small">已經有帳號了？<a href="{% url 'login' %}">前往登入</a></p>
+  </form>
+</div>
+{% endblock %}
