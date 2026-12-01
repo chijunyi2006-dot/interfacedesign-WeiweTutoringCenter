@@ -590,18 +590,7 @@ body.has-compare .site-footer { padding-bottom: 90px; }
 }
 
 /* ---------- Week10 操作紀錄測試工具列（左下角，可收合） ---------- */
-.tracker-bar {
-  position: fixed; left: 12px; bottom: 12px; z-index: 40;
-  max-width: calc(100vw - 24px);
-  background: #fff; border: 1px solid var(--navy-line); border-radius: var(--radius);
-  box-shadow: var(--shadow); font-size: .875rem;
-}
-.tracker-bar summary { cursor: pointer; padding: 8px 12px; list-style: none; }
-.tracker-bar summary::-webkit-details-marker { display: none; }
-.tracker-bar[data-state="on"] summary b { color: #1a7f37; }
-.tracker-bar[data-state="off"] summary b { color: var(--muted); }
-.tracker-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 8px; }
-.tracker-note { margin: 0; padding: 0 12px 10px; color: var(--muted); font-size: .75rem; }
+/* （操作紀錄測試面板 .tracker-bar 已移除） */
 
 /* ---------- Week11 意見回饋區（每頁頁尾上方） ---------- */
 .feedback-section { background: var(--navy-soft); padding: 28px 0; margin-top: 32px; }

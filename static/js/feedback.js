@@ -32,7 +32,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const comment = form.elements.comment.value.trim();
     if (!studentId) { message.textContent = "請填寫學號。"; form.elements.student_id.focus(); return; }
     if (!/^[A-Z][A-Z0-9]{8}$/.test(studentId)) {   // 9 碼、第一碼是英文字母（與後端相同）
-      message.textContent = "學號格式不符（需為 9 碼，第一碼為英文字母，例如 B11317050）。";
+      message.textContent = "學號格式不符（需為 9 碼，第一碼為英文字母，例如 B11317000）。";
       form.elements.student_id.focus();
       return;
     }

@@ -86,11 +86,11 @@
       const value = cookie.trim();
       if (value.startsWith("csrftoken=")) return decodeURIComponent(value.substring("csrftoken=".length));
     }
-    const field = document.querySelector('#trackerBar [name="csrfmiddlewaretoken"]');
+    const field = document.querySelector('#csrfHolder [name="csrfmiddlewaretoken"], [name="csrfmiddlewaretoken"]');
     return field ? field.value : "";
   }
 
-  const upload = { ok: 0, failed: 0 };   // 這一頁送出的結果，顯示在測試面板上
+  const upload = { ok: 0, failed: 0 };   // 這一頁送出的結果（測試面板已移除，可在 Console 看 UITracker）
 
   async function sendEvent(event) {
     const token = getCSRFToken();
@@ -338,7 +338,7 @@
   });
 
   // =========================================================
-  // 測試工具列（base.html 的 #trackerBar）：查看／匯出／清除（一律記錄，沒有開始／停止）
+  // 測試工具列：畫面上的面板已移除；頁面上沒有 #trackerBar 時，下面兩個函式什麼都不做
   // =========================================================
   function updateBar() {
     const bar = document.getElementById("trackerBar");
@@ -375,7 +375,7 @@
   }
 
   // 公開給 Console 與其他程式使用
-  window.UITracker = { isEnabled, track, read, reset, exportJSON };
+  window.UITracker = { isEnabled, track, read, reset, exportJSON, uploadStatus: () => ({ ...upload }) };
 
   // 頁面載入：記一筆「進入」並開始計算停留時間
   function init() {

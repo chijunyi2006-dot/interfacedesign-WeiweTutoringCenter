@@ -28,8 +28,8 @@ DATA_FIELDS = {"result_count", "keyword_length", "filter_name", "selected_value"
                "visible_ms", "reason", "dialog", "field", "rating"}
 MAX_DATA_TEXT = 60           # 字串值最多 60 字（與前端 cleanData 相同）
 MAX_SEQ = 2_147_483_647      # PostgreSQL integer 上限，超過會讓 Neon 回 500
-STUDENT_ID_PATTERN = re.compile(r"^[A-Z][A-Z0-9]{8}$")  # 9 碼、第一碼是英文字母，例：B11317050（存成大寫）
-STUDENT_ID_ERROR = "學號格式不符（需為 9 碼，第一碼為英文字母，例如 B11317050）"
+STUDENT_ID_PATTERN = re.compile(r"^[A-Z][A-Z0-9]{8}$")  # 9 碼、第一碼是英文字母，例：B11317000（存成大寫）
+STUDENT_ID_ERROR = "學號格式不符（需為 9 碼，第一碼為英文字母，例如 B11317000）"
 MAX_NAME_LENGTH = 30
 MAX_GROUP_NO = 99
 FEEDBACK_PAGES = {"home", "courses", "courses_detail", "teachers", "rankings", "contact", "member", "login"}
