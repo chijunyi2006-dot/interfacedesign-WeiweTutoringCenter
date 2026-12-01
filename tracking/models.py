@@ -31,6 +31,10 @@ class Feedback(models.Model):
 
     RATING_CHOICES = [("like", "有幫助"), ("dislike", "沒幫助")]
 
+    # 學號、姓名、組別：送出時必填（API 會檢查）。舊資料沒有這三欄，所以資料庫允許空白
+    student_id = models.CharField("學號", max_length=20, blank=True, default="", db_index=True)
+    name = models.CharField("姓名", max_length=30, blank=True, default="")
+    group_no = models.PositiveSmallIntegerField("組別", null=True, blank=True, db_index=True)
     page_id = models.CharField("頁面代碼", max_length=100)
     rating = models.CharField("頁面評價", max_length=10, choices=RATING_CHOICES)
     comment = models.TextField("意見內容", max_length=2000)
@@ -42,4 +46,9 @@ class Feedback(models.Model):
         verbose_name_plural = "意見回饋"
 
     def __str__(self):
-        return f"{self.page_id} - {self.get_rating_display()}"
+        who = f"{self.group_label} {self.student_id} {self.name}".strip()
+        return f"{who} {self.page_id} - {self.get_rating_display()}".strip()
+
+    @property
+    def group_label(self):
+        return f"第 {self.group_no:02d} 組" if self.group_no else ""

@@ -12,7 +12,7 @@
 //   data        補充資料        例：{ result_count: 3 }
 //
 // 規則（保護使用者）：
-//   1. 預設「啟用」，打開網頁就自動記錄；按「停止紀錄」後，這個分頁就不再記（關掉分頁再開會恢復）。
+//   1. 一律啟用：打開網頁就自動記錄，沒有開始／停止按鈕。
 //   2. 只存白名單欄位；不存搜尋原文、Email、電話、密碼。
 //   3. 存在 sessionStorage（同一個分頁），關掉分頁就消失；Week11 起每筆也會送到後端 /api/events/。
 //   4. 任何錯誤都不能影響網站原本的功能。
@@ -20,7 +20,7 @@
 (function () {
   "use strict";
 
-  const KEY_ENABLED = "ui_tracker_enabled";
+  // （舊版的開關 ui_tracker_enabled 已不再使用：一律記錄）
   const KEY_EVENTS = "ui_tracker_events";
   const KEY_SESSION = "ui_tracker_session";
   const KEY_SEQ = "ui_tracker_seq";
@@ -137,27 +137,9 @@
   }
 
   // ---------- 控制 ----------
-  // 預設啟用：只有使用者在這個分頁按過「停止紀錄」（存成 false）才算停用
+  // 一律記錄：已移除開始／停止按鈕。保留 isEnabled() 讓其他程式（script.js、feedback.js）照舊判斷
   function isEnabled() {
-    return readStore(KEY_ENABLED, true) !== false;
-  }
-
-  function start() {
-    const wasEnabled = isEnabled();
-    writeStore(KEY_ENABLED, true);
-    if (!wasEnabled) {            // 只有「停用 → 啟用」才記一次 page_view，重複按開始不會重複記
-      track("page_view", "page");
-      startVisibleTimer();
-    }
-    updateBar();
-  }
-
-  function stop() {
-    if (!isEnabled()) return;
-    flushVisibleTime("stop");     // 停止前先結算這一段可見時間
-    writeStore(KEY_ENABLED, false);
-    visibleStartedAt = null;
-    updateBar();
+    return true;
   }
 
   // ---------- 記錄 ----------
@@ -356,7 +338,7 @@
   });
 
   // =========================================================
-  // 測試工具列（base.html 的 #trackerBar）：開始／停止／查看／匯出／清除
+  // 測試工具列（base.html 的 #trackerBar）：查看／匯出／清除（一律記錄，沒有開始／停止）
   // =========================================================
   function updateBar() {
     const bar = document.getElementById("trackerBar");
@@ -378,9 +360,7 @@
       const action = event.target.closest("[data-tracker-action]");
       if (!action) return;
       const name = action.dataset.trackerAction;
-      if (name === "start") start();
-      else if (name === "stop") stop();
-      else if (name === "view") { console.table(read()); showToastSafe("已在 Console 顯示紀錄"); }
+      if (name === "view") { console.table(read()); showToastSafe("已在 Console 顯示紀錄"); }
       else if (name === "export") {
         if (isEnabled()) track("button_click", "export_json");   // 先記「按了匯出」，下載檔才包含這一筆
         exportJSON();
@@ -395,9 +375,9 @@
   }
 
   // 公開給 Console 與其他程式使用
-  window.UITracker = { start, stop, isEnabled, track, read, reset, exportJSON };
+  window.UITracker = { isEnabled, track, read, reset, exportJSON };
 
-  // 頁面載入：預設就會記錄，這一頁要記「進入」並開始計時（按過停止的分頁除外）
+  // 頁面載入：記一筆「進入」並開始計算停留時間
   function init() {
     bindBar();
     if (isEnabled()) {

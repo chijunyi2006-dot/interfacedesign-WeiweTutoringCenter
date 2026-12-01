@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+
+{% block title %}註銷帳號{% endblock %}
+
+{% block content %}
+<!-- 註銷帳號（accounts/views.py 的 close_account）：停用帳號但保留資料，是否刪除由管理員在後台決定 -->
+<div class="container page login-page">
+  <form id="closeAccountForm" class="login-card" method="post" action="{% url 'close_account' %}" novalidate>
+    {% csrf_token %}
+    <h1>註銷帳號：{{ user.username }}</h1>
+    <div class="alert alert-warning">
+      <span>註銷後就<b>不能再用這個帳號登入</b>，帳戶名也不能再被註冊。你的收藏、選課等資料會先由補習班保留，之後由管理員決定是否刪除；如需恢復帳號請聯絡櫃台。</span>
+    </div>
+
+    <div class="field">
+      <label for="id_password">請輸入目前的密碼</label>
+      <input id="id_password" name="password" type="password" autocomplete="current-password"
+             {% if form.password.errors %}aria-describedby="password-error" aria-invalid="true" {% endif %}required>
+      {% if form.password.errors %}<p id="password-error" class="field-error">{{ form.password.errors.0 }}</p>{% endif %}
+    </div>
+
+    <label class="check-row">
+      <input type="checkbox" name="confirm" value="on"{% if form.confirm.value %} checked{% endif %}>
+      <span>我了解註銷後將無法再登入這個帳號</span>
+    </label>
+    {% if form.confirm.errors %}<p class="field-error">{{ form.confirm.errors.0 }}</p>{% endif %}
+
+    <div class="login-actions">
+      <a class="btn btn-outline" href="{% url 'member' %}">取消</a>
+      <button class="btn btn-danger" type="submit">確認註銷</button>
+    </div>
+  </form>
+</div>
+{% endblock %}
