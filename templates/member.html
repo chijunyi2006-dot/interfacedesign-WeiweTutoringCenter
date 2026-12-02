@@ -75,6 +75,47 @@
     </div>
   </section>
 
+  <!-- 我的意見回饋：編號、處理狀態、處理說明；已處理的可回覆滿意／不滿意（tracking/views.py 的 feedback_satisfaction） -->
+  <section class="member-block" id="my-feedback" aria-labelledby="my-feedback-title">
+    <h2 class="bar-title" id="my-feedback-title">{% include "partials/icon.html" with name="chat" %}我的意見回饋</h2>
+    {% if feedbacks %}
+      <ul class="my-feedback-list">
+        {% for f in feedbacks %}
+          <li class="my-feedback-item" id="feedback-{{ f.id }}">
+            <div class="my-feedback-head">
+              <b>回饋編號 #{{ f.id }}</b>
+              <span class="muted small">{{ f.created_at|date:"Y-m-d H:i" }}</span>
+              <span class="status-badge {% if f.handled_at %}is-done{% else %}is-pending{% endif %}">{{ f.status_label }}</span>
+            </div>
+            <p class="my-feedback-comment">{{ f.get_rating_display }}｜{{ f.comment }}</p>
+            {% if f.features_label %}<p class="muted small">操作的功能：{{ f.features_label }}</p>{% endif %}
+
+            {% if f.handled_at %}
+              <div class="my-feedback-result">
+                <p class="small"><b>處理結果</b>（{{ f.handled_at|date:"Y-m-d" }}）：{{ f.handled_note|default:"已處理。" }}</p>
+                <form class="satisfaction-form" method="post" action="{% url 'feedback_satisfaction' f.id %}">
+                  {% csrf_token %}
+                  <span class="small">你對處理結果滿意嗎？</span>
+                  <button class="btn btn-sm {% if f.satisfaction == 'satisfied' %}btn-primary{% else %}btn-outline{% endif %}" type="submit"
+                          name="satisfaction" value="satisfied" data-track-id="feedback_satisfied"
+                          aria-pressed="{% if f.satisfaction == 'satisfied' %}true{% else %}false{% endif %}">{% include "partials/icon.html" with name="thumb-up" %}滿意</button>
+                  <button class="btn btn-sm {% if f.satisfaction == 'unsatisfied' %}btn-primary{% else %}btn-outline{% endif %}" type="submit"
+                          name="satisfaction" value="unsatisfied" data-track-id="feedback_unsatisfied"
+                          aria-pressed="{% if f.satisfaction == 'unsatisfied' %}true{% else %}false{% endif %}">{% include "partials/icon.html" with name="thumb-down" %}不滿意</button>
+                  {% if f.satisfaction %}<span class="muted small">已回覆：{{ f.get_satisfaction_display }}（可以再改）</span>{% endif %}
+                </form>
+              </div>
+            {% else %}
+              <p class="muted small">管理員處理完成後，這裡會顯示處理結果，你也可以回覆是否滿意。</p>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">還沒有送出過意見回饋。登入狀態下到<a href="{% url 'home' %}#feedback">首頁最下方</a>送出的回饋，會顯示在這裡並可追蹤處理進度。</p>
+    {% endif %}
+  </section>
+
   <!-- 帳號設定：更改名稱／密碼、歷史紀錄、註銷帳號（accounts App） -->
   <section class="member-block account-settings">
     <!-- 標題本身看起來像按鈕，所以也做成連結 -->

@@ -53,8 +53,8 @@
       <ul class="history-list">
         {% for f in feedbacks %}
           <li>
-            <span><b>{{ f.get_rating_display }}</b>｜{{ f.page_label }}：{{ f.comment|truncatechars:80 }}</span>
-            <span class="muted small">{{ f.created_at|date:"Y-m-d H:i" }}</span>
+            <span><a href="{% url 'member' %}#feedback-{{ f.id }}">#{{ f.id }}</a>　<b>{{ f.get_rating_display }}</b>｜{{ f.comment|truncatechars:80 }}</span>
+            <span class="muted small"><span class="status-badge {% if f.handled_at %}is-done{% else %}is-pending{% endif %}">{{ f.status_label }}</span>　{{ f.created_at|date:"Y-m-d H:i" }}</span>
           </li>
         {% endfor %}
       </ul>

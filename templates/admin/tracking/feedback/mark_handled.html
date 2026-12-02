@@ -1,0 +1,38 @@
+{% extends "admin/base_site.html" %}
+{% comment %}
+  後台「標示為已處理」的確認頁（tracking/admin.py 的 FeedbackAdmin.mark_handled）。
+  可填一段處理說明套用到所選回饋（會員看得到），或按「跳過」直接標示已處理。
+{% endcomment %}
+{% block breadcrumbs %}
+<ol class="breadcrumbs">
+  <li><a href="{% url 'admin:index' %}">首頁</a></li>
+  <li><a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a></li>
+  <li><a href="{% url 'admin:tracking_feedback_changelist' %}">意見回饋</a></li>
+  <li aria-current="page">標示為已處理</li>
+</ol>
+{% endblock %}
+{% block content %}
+<form method="post">
+  {% csrf_token %}
+  <p>將以下 <b>{{ queryset|length }}</b> 則回饋標示為「已處理」。送出回饋的會員會在會員中心看到處理狀態與說明。</p>
+  <ul>
+    {% for item in queryset %}
+      <li>#{{ item.id }}　{{ item.group_label|default:"" }} {{ item.student_id }} {{ item.name }}：{{ item.comment|truncatechars:60 }}{% if item.handled_at %}（已處理過{% if item.handled_note %}，原說明：{{ item.handled_note|truncatechars:30 }}{% endif %}）{% endif %}
+        <input type="hidden" name="{{ action_checkbox_name }}" value="{{ item.pk }}">
+      </li>
+    {% endfor %}
+  </ul>
+  <p>
+    <label for="handled_note"><b>處理說明（選填，會顯示給會員看）</b></label><br>
+    <textarea id="handled_note" name="handled_note" rows="5" cols="80" maxlength="1000"
+              placeholder="例如：已修正課程頁的篩選問題，感謝回饋！"></textarea>
+  </p>
+  <input type="hidden" name="action" value="mark_handled">
+  <input type="hidden" name="select_across" value="{{ select_across }}">
+  <div class="submit-row">
+    <button class="button default" type="submit" name="confirm" value="with_note">標示已處理並儲存說明</button>
+    <button class="button" type="submit" name="confirm" value="skip">跳過說明，直接標示已處理</button>
+    <a href="{% url 'admin:tracking_feedback_changelist' %}" class="button cancel-link">取消</a>
+  </div>
+</form>
+{% endblock %}

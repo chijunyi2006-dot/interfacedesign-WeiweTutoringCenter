@@ -42,6 +42,7 @@ TARGET_LABELS = {
     "compare_open": "開啟方案比較", "filter_reset": "清除篩選條件", "map_tab": "切換地圖分校", "nav_dropdown": "主要課程下拉選單",
     "menu_toggle": "手機版選單", "export_json": "匯出操作紀錄", "button": "其他按鈕", "feedback-submit": "送出回饋按鈕（按下次數，含沒填完的）",
     "feedback-form": "意見回饋（成功送出）", "inquiryDemoForm": "Email 驗證練習表單", "registerForm": "註冊表單", "closeAccountForm": "註銷帳號表單",
+    "feedback_satisfied": "回饋處理結果：滿意", "feedback_unsatisfied": "回饋處理結果：不滿意",
     "profileForm": "帳號設定：基本資料", "passwordForm": "帳號設定：更改密碼", "forgotForm": "忘記密碼申請表單", "form": "表單（聯絡我們／登入等）",
     "courseKeyword": "課程搜尋框", "teacherKeyword": "師資搜尋框", "rankKeyword": "榜單搜尋框", "syllabusKeyword": "課綱重點搜尋框", "faqKeyword": "常見問題搜尋框",
     "keyword": "搜尋框", "filter_category": "類別篩選", "filter_department": "科系篩選", "filter_mode": "上課方式篩選",
@@ -49,7 +50,7 @@ TARGET_LABELS = {
 }
 FAQ_LABELS = {   # templates/faq.html 每一題的 id → 統計頁顯示的短名稱
     "q-feedback": "回饋表單在哪填", "q-feedback-fields": "回饋要填哪些資料", "q-student-id": "學號格式不符",
-    "q-feedback-again": "要不要重填學號姓名", "q-feedback-history": "看自己送過的回饋", "q-feedback-failed": "回饋送出失敗",
+    "q-feedback-again": "要不要重填學號姓名", "q-feedback-history": "追蹤回饋處理進度", "q-feedback-failed": "回饋送出失敗",
     "q-register": "怎麼註冊", "q-forgot": "忘記密碼", "q-login-failed": "帳號或密碼錯誤", "q-change-name": "更改名稱或密碼",
     "q-history": "歷史紀錄記什麼", "q-close-account": "怎麼註銷帳號", "q-closed-login": "已註銷能否恢復",
     "q-find-course": "怎麼找課程", "q-favorite": "收藏在哪看", "q-download": "下載試題要登入", "q-compare": "怎麼比較老師",
@@ -273,7 +274,14 @@ def build_stats(period="all", start=None, end=None):
         "like_rate": round(rating_totals["like"] * 100 / feedback_total) if feedback_total else 0,
         "students": feedback.exclude(student_id="").values("student_id").distinct().count(),
         "groups": feedback.exclude(group_no=None).values("group_no").distinct().count(),
+        # 處理狀況：已處理幾則、會員回覆滿意／不滿意（滿意度＝滿意 ÷ 有回覆的）
+        "handled": feedback.exclude(handled_at=None).count(),
+        "satisfied": feedback.filter(satisfaction="satisfied").count(),
+        "unsatisfied": feedback.filter(satisfaction="unsatisfied").count(),
     }
+    replied = feedback_summary["satisfied"] + feedback_summary["unsatisfied"]
+    feedback_summary["pending"] = feedback_total - feedback_summary["handled"]
+    feedback_summary["satisfaction_rate"] = round(feedback_summary["satisfied"] * 100 / replied) if replied else None
 
     recent_feedback = list(feedback.order_by("-id")[:30])
     for item in recent_feedback:

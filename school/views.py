@@ -9,6 +9,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from accounts.history import record_course_view
+from tracking.models import Feedback
 
 from .forms import ContactForm
 from .models import (CATEGORY_CHOICES, DEPARTMENT_CHOICES, Course, Enrollment,
@@ -113,4 +114,6 @@ def member(request):
         .prefetch_related("course__units")
     )
     favorites = Course.objects.filter(favorited_by__user=request.user)
-    return render(request, "member.html", {"enrollments": enrollments, "favorites": favorites})
+    # 我的意見回饋：登入狀態下送出的回饋，顯示處理狀態、處理說明，已處理的可回覆是否滿意
+    feedbacks = Feedback.objects.filter(user=request.user).order_by("-id")
+    return render(request, "member.html", {"enrollments": enrollments, "favorites": favorites, "feedbacks": feedbacks})

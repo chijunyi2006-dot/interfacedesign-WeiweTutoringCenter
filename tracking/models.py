@@ -63,6 +63,14 @@ class Feedback(models.Model):
     comment = models.TextField("意見內容", max_length=2000)
     created_at = models.DateTimeField("送出時間", auto_now_add=True)
 
+    # 後台處理：標示已處理（可選填處理說明）→ 會員在會員中心看得到，並可回覆是否滿意
+    SATISFACTION_CHOICES = [("satisfied", "滿意"), ("unsatisfied", "不滿意")]
+    handled_at = models.DateTimeField("處理時間", null=True, blank=True, db_index=True)
+    handled_note = models.TextField("處理說明", max_length=1000, blank=True,
+                                    help_text="會顯示給送出回饋的會員看；可以不填，會員只會看到「已處理」")
+    satisfaction = models.CharField("會員對處理結果", max_length=12, choices=SATISFACTION_CHOICES, blank=True)
+    satisfaction_at = models.DateTimeField("回覆滿意度時間", null=True, blank=True)
+
     class Meta:
         ordering = ["-id"]
         verbose_name = "意見回饋"
@@ -71,6 +79,14 @@ class Feedback(models.Model):
     def __str__(self):
         who = f"{self.group_label} {self.student_id} {self.name}".strip()
         return f"{who} {self.page_id} - {self.get_rating_display()}".strip()
+
+    @property
+    def is_handled(self):
+        return self.handled_at is not None
+
+    @property
+    def status_label(self):
+        return "已處理" if self.handled_at else "處理中"
 
     @property
     def features_label(self):

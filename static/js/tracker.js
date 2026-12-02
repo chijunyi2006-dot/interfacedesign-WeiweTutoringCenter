@@ -267,7 +267,7 @@
     // 3. 按鈕 → button_click（開啟對話框、分享、加入比較、清除條件…）
     const button = event.target.closest("button, [data-dialog-open]");
     if (!button || button.closest("#trackerBar")) return;   // 測試工具列本身不記
-    let target = button.id || "";
+    let target = button.dataset.trackId || button.id || "";   // data-track-id：同一頁有多個相同按鈕時用
     const data = {};
     if (button.dataset.dialogOpen) { target = "open_dialog"; data.dialog = button.dataset.dialogOpen; }
     else if (button.dataset.share !== undefined) target = "share";

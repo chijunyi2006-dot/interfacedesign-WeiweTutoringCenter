@@ -9,14 +9,17 @@ import csv
 import json
 import re
 
+from django.contrib import messages
 from django.contrib.admin.views.decorators import staff_member_required
+from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.http import JsonResponse, StreamingHttpResponse
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
-from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
+from django.views.decorators.csrf import csrf_protect
 
 from .models import FEEDBACK_FEATURE_LABELS, Feedback, UIEvent
 from .stats import PERIODS, build_stats, filter_events, page_label
@@ -263,10 +266,12 @@ def stats_feedback_csv(request):
     _, feedback = filter_events(*_filters(request))
     rows = (
         (f.id, f.group_no or "", f.student_id, f.name, f.features_label, page_label(f.page_id),
-         f.get_rating_display(), f.comment, _local(f.created_at))
+         f.get_rating_display(), f.comment, _local(f.created_at), f.status_label, f.handled_note,
+         f.get_satisfaction_display() if f.satisfaction else "")
         for f in feedback.order_by("id").iterator()
     )
-    return _csv_response("feedback.csv", ["編號", "組別", "學號", "姓名", "操作的功能", "頁面", "評價", "意見", "送出時間"], rows)
+    return _csv_response("feedback.csv", ["編號", "組別", "學號", "姓名", "操作的功能", "頁面", "評價", "意見", "送出時間",
+                                          "處理狀態", "處理說明", "會員滿意度"], rows)
 
 
 @staff_member_required
@@ -298,8 +303,9 @@ def stats_summary_csv(request):
         yield []
         yield ["【4. 使用者回饋統計】"]
         fs = stats["feedback_summary"]
-        yield ["回饋數", "有幫助", "沒幫助", "有幫助比例(%)", "填寫人數", "組數"]
-        yield [fs["total"], fs["like"], fs["dislike"], fs["like_rate"], fs["students"], fs["groups"]]
+        yield ["回饋數", "有幫助", "沒幫助", "有幫助比例(%)", "填寫人數", "組數", "已處理", "處理中", "滿意", "不滿意"]
+        yield [fs["total"], fs["like"], fs["dislike"], fs["like_rate"], fs["students"], fs["groups"],
+               fs["handled"], fs["pending"], fs["satisfied"], fs["unsatisfied"]]
         yield ["操作的功能", "有幫助", "沒幫助", "合計", "有幫助比例(%)"]
         for r in stats["feedback_features"]:
             yield [r["label"], r["like"], r["dislike"], r["total"], r["like_rate"]]
@@ -314,3 +320,24 @@ def stats_summary_csv(request):
 
     generator = rows()
     return _csv_response("summary.csv", next(generator), generator)
+
+
+# =========================================================
+# 會員回覆「處理結果是否滿意」：POST /feedback/<id>/satisfaction/（會員中心的按鈕）
+# 只能回覆自己的、已處理的回饋；可以改答案。
+# =========================================================
+@login_required
+@require_POST
+def feedback_satisfaction(request, pk):
+    item = get_object_or_404(Feedback, pk=pk, user=request.user)
+    value = request.POST.get("satisfaction", "")
+    if not item.handled_at:
+        messages.error(request, f"回饋 #{item.id} 還在處理中，處理完成後才能回覆是否滿意。")
+    elif value not in dict(Feedback.SATISFACTION_CHOICES):
+        messages.error(request, "請選擇「滿意」或「不滿意」。")
+    else:
+        item.satisfaction = value
+        item.satisfaction_at = timezone.now()
+        item.save(update_fields=["satisfaction", "satisfaction_at"])
+        messages.success(request, f"已記錄你對回饋 #{item.id} 處理結果的評價：{item.get_satisfaction_display()}。謝謝！")
+    return redirect(reverse("member") + "#my-feedback")

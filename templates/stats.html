@@ -145,6 +145,9 @@
       <div class="stats-tile"><span>有幫助比例</span><b>{{ feedback_summary.like_rate }}%</b></div>
       <div class="stats-tile"><span>填寫人數（學號）</span><b>{{ feedback_summary.students }}</b></div>
       <div class="stats-tile"><span>來自幾組</span><b>{{ feedback_summary.groups }}</b></div>
+      <div class="stats-tile"><span>已處理／處理中</span><b>{{ feedback_summary.handled }}／{{ feedback_summary.pending }}</b></div>
+      <div class="stats-tile"><span>處理結果滿意度</span><b>{% if feedback_summary.satisfaction_rate is not None %}{{ feedback_summary.satisfaction_rate }}%{% else %}—{% endif %}</b>
+        <small class="muted">滿意 {{ feedback_summary.satisfied }}・不滿意 {{ feedback_summary.unsatisfied }}</small></div>
     </div>
 
     <h3>各功能收到的回饋</h3>
@@ -184,7 +187,7 @@
     {% if recent_feedback %}
       <div class="stats-scroll">
         <table class="stats-table">
-          <thead><tr><th scope="col">時間</th><th scope="col">組別</th><th scope="col">學號</th><th scope="col">姓名</th><th scope="col">操作的功能</th><th scope="col">評價</th><th scope="col">意見</th></tr></thead>
+          <thead><tr><th scope="col">時間</th><th scope="col">組別</th><th scope="col">學號</th><th scope="col">姓名</th><th scope="col">操作的功能</th><th scope="col">評價</th><th scope="col">意見</th><th scope="col">處理</th></tr></thead>
           <tbody>
           {% for f in recent_feedback %}
             <tr>
@@ -195,6 +198,7 @@
               <td>{{ f.features_label|default:"—" }}</td>
               <td class="nowrap">{{ f.get_rating_display }}</td>
               <td class="stats-comment">{{ f.comment }}</td>
+              <td class="nowrap">{{ f.status_label }}{% if f.satisfaction %}・{{ f.get_satisfaction_display }}{% endif %}</td>
             </tr>
           {% endfor %}
           </tbody>

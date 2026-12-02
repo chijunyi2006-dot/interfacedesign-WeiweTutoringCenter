@@ -340,3 +340,112 @@ class FaqPageTests(TestCase):
     def test_faq_labels_in_stats(self):
         from .stats import target_label
         self.assertEqual(target_label("button_click", "faq_q-feedback"), "常見問題：回饋表單在哪填")
+
+
+@override_settings(STORAGES={
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+})
+class FeedbackHandlingTests(TestCase):
+    """後台標示已處理（可填說明或跳過）→ 會員中心看到狀態與結果 → 會員回覆滿意度。"""
+
+    def setUp(self):
+        from django.contrib.auth.models import User
+        self.admin = User.objects.create_superuser("admin", "a@x.tw", "pw-12345!")
+        self.user = User.objects.create_user("wang01", password="abc123")
+        self.other = User.objects.create_user("lee02", password="abc123")
+        base = {"student_id": "B11317000", "name": "王小明", "group_no": 1, "page_id": "home", "rating": "like",
+                "features": ["faq"]}
+        self.mine = Feedback.objects.create(user=self.user, comment="篩選很好用", **base)
+        self.mine2 = Feedback.objects.create(user=self.user, comment="希望加價格排序", **base)
+        self.theirs = Feedback.objects.create(user=self.other, comment="別人的回饋", **base)
+
+    def admin_action(self, action, ids, **extra):
+        self.client.force_login(self.admin)
+        return self.client.post("/admin/tracking/feedback/", {"action": action, "_selected_action": ids, **extra})
+
+    def test_action_shows_note_page_then_marks_with_note(self):
+        page = self.admin_action("mark_handled", [self.mine.id])
+        self.assertContains(page, "處理說明（選填")
+        self.assertContains(page, "跳過說明，直接標示已處理")
+        self.mine.refresh_from_db()
+        self.assertIsNone(self.mine.handled_at)                 # 只顯示確認頁，還沒改
+        self.admin_action("mark_handled", [self.mine.id], confirm="with_note", handled_note="已加上清除篩選按鈕")
+        self.mine.refresh_from_db()
+        self.assertIsNotNone(self.mine.handled_at)
+        self.assertEqual(self.mine.handled_note, "已加上清除篩選按鈕")
+
+    def test_skip_note(self):
+        self.admin_action("mark_handled", [self.mine.id, self.mine2.id], confirm="skip", handled_note="不該被存")
+        for item in (self.mine, self.mine2):
+            item.refresh_from_db()
+            self.assertIsNotNone(item.handled_at)
+            self.assertEqual(item.handled_note, "")
+
+    def test_change_page_checkbox_and_unmark(self):
+        self.client.force_login(self.admin)
+        url = f"/admin/tracking/feedback/{self.mine.id}/change/"
+        self.assertContains(self.client.get(url), "已處理")
+        self.client.post(url, {"mark_handled": "on", "handled_note": "  已回覆  "})
+        self.mine.refresh_from_db()
+        self.assertEqual((self.mine.is_handled, self.mine.handled_note), (True, "已回覆"))
+        Feedback.objects.filter(id=self.mine.id).update(satisfaction="satisfied")
+        self.client.post(url, {"handled_note": "已回覆"})          # 取消勾選 → 回到處理中，滿意度清掉
+        self.mine.refresh_from_db()
+        self.assertEqual((self.mine.is_handled, self.mine.satisfaction), (False, ""))
+        # 清單動作：改回處理中
+        self.admin_action("mark_handled", [self.mine.id], confirm="skip")
+        self.admin_action("mark_unhandled", [self.mine.id])
+        self.mine.refresh_from_db()
+        self.assertFalse(self.mine.is_handled)
+
+    def test_delete_still_available(self):
+        self.admin_action("delete_selected", [self.theirs.id], post="yes")
+        self.assertFalse(Feedback.objects.filter(id=self.theirs.id).exists())
+
+    def test_member_sees_own_feedback_and_status(self):
+        Feedback.objects.filter(id=self.mine.id).update(handled_at=timezone.now(), handled_note="已加上價格排序")
+        self.client.force_login(self.user)
+        html = self.client.get("/member/").content.decode()
+        self.assertIn(f"回饋編號 #{self.mine.id}", html)
+        self.assertIn(f"回饋編號 #{self.mine2.id}", html)
+        self.assertNotIn("別人的回饋", html)
+        self.assertIn("已加上價格排序", html)
+        self.assertIn("處理中", html)
+        self.assertIn("你對處理結果滿意嗎", html)
+
+    def test_handled_without_note_shows_default_text(self):
+        Feedback.objects.filter(id=self.mine.id).update(handled_at=timezone.now())
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get("/member/"), "處理結果</b>")
+
+    def test_satisfaction_rules(self):
+        url = lambda item: f"/feedback/{item.id}/satisfaction/"
+        self.client.force_login(self.user)
+        self.client.post(url(self.mine), {"satisfaction": "satisfied"})       # 還在處理中：不能回覆
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.satisfaction, "")
+        Feedback.objects.filter(id=self.mine.id).update(handled_at=timezone.now())
+        response = self.client.post(url(self.mine), {"satisfaction": "unsatisfied"})
+        self.assertRedirects(response, "/member/#my-feedback", fetch_redirect_response=False)
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.satisfaction, "unsatisfied")
+        self.client.post(url(self.mine), {"satisfaction": "satisfied"})       # 可以改答案
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.satisfaction, "satisfied")
+        self.client.post(url(self.mine), {"satisfaction": "hack"})
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.satisfaction, "satisfied")
+        Feedback.objects.filter(id=self.theirs.id).update(handled_at=timezone.now())
+        self.assertEqual(self.client.post(url(self.theirs), {"satisfaction": "satisfied"}).status_code, 404)   # 別人的
+        self.assertEqual(self.client.get(url(self.mine)).status_code, 405)                                   # 只收 POST
+        self.client.logout()
+        self.assertIn("/login/", self.client.post(url(self.mine), {"satisfaction": "satisfied"})["Location"])
+
+    def test_stats_counts(self):
+        from .stats import build_stats
+        Feedback.objects.filter(id=self.mine.id).update(handled_at=timezone.now(), satisfaction="satisfied")
+        Feedback.objects.filter(id=self.mine2.id).update(handled_at=timezone.now(), satisfaction="unsatisfied")
+        fs = build_stats()["feedback_summary"]
+        self.assertEqual((fs["handled"], fs["pending"], fs["satisfied"], fs["unsatisfied"], fs["satisfaction_rate"]),
+                         (2, 1, 1, 1, 50))
