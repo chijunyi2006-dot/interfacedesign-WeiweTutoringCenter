@@ -73,6 +73,7 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'school.context_processors.nav_categories',  # 導覽列「主要課程」選單（依資料庫課程產生）
             ],
         },
     },

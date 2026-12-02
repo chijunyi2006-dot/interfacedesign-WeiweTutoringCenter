@@ -11,6 +11,7 @@ from django.views.decorators.http import require_POST
 from accounts.history import record_course_view
 from tracking.models import Feedback
 
+from .context_processors import exam_categories
 from .forms import ContactForm
 from .models import (CATEGORY_CHOICES, DEPARTMENT_CHOICES, Course, Enrollment,
                      Favorite, News, Ranking, Teacher)
@@ -20,9 +21,13 @@ DEPARTMENTS = [value for value, _ in DEPARTMENT_CHOICES]
 
 
 def home(request):
+    # 考試資訊：研究所、轉學考、公職/國營各一組（每組最新 3 則＋連到該類課程），類別與科系清單也一起給首頁用
+    categories = exam_categories()
+    for cat in categories:
+        cat["news"] = News.objects.filter(category=News.EXAM_NEWS_CATEGORY[cat["category"]])[:3]
     return render(request, "index.html", {
         "latest_news": News.objects.filter(category="最新消息")[:5],
-        "exam_news": News.objects.filter(category="研究所考試資訊")[:5],
+        "exam_groups": categories,
         "featured_courses": Course.objects.filter(is_featured=True)[:3],
     })
 

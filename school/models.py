@@ -20,8 +20,15 @@ DEPARTMENT_CHOICES = [
 
 
 class News(models.Model):
-    """首頁 Hot News（最新消息 / 研究所考試資訊）"""
-    NEWS_CATEGORY_CHOICES = [("最新消息", "最新消息"), ("研究所考試資訊", "研究所考試資訊")]
+    """首頁 Hot News：最新消息，以及三類考試資訊（研究所／轉學考／公職・國營）"""
+    NEWS_CATEGORY_CHOICES = [
+        ("最新消息", "最新消息"),
+        ("研究所考試資訊", "研究所考試資訊"),
+        ("轉學考考試資訊", "轉學考考試資訊"),
+        ("公職國營考試資訊", "公職／國營考試資訊"),
+    ]
+    # 考試類別（Course.category）→ 對應的考試資訊分類，首頁「考試資訊」依這個分組
+    EXAM_NEWS_CATEGORY = {"研究所": "研究所考試資訊", "轉學考": "轉學考考試資訊", "公職/國營": "公職國營考試資訊"}
 
     category = models.CharField("分類", max_length=20, choices=NEWS_CATEGORY_CHOICES)
     title = models.CharField("標題", max_length=200)
@@ -73,6 +80,11 @@ class CoursePlan(models.Model):
 
     def __str__(self):
         return f"{self.course.title} - {self.name}"
+
+    @property
+    def price_text(self):
+        """課程詳情顯示用：NT$ 28,000 ～ NT$ 42,000"""
+        return f"NT$ {self.price_min:,} ～ NT$ {self.price_max:,}"
 
 
 class CourseMilestone(models.Model):

@@ -35,6 +35,30 @@
   </div>
 </section>
 
+<!-- ===== 依考試類別找課程：類別與科系由資料庫課程產生（school/context_processors.py），不會漏掉分類 ===== -->
+<section class="exam-categories" aria-labelledby="exam-cat-title">
+  <div class="container">
+    <h2 class="bar-title" id="exam-cat-title">{% include "partials/icon.html" with name="layers" %}依考試類別找課程</h2>
+    <div class="exam-cat-grid">
+      {% for cat in exam_groups %}
+        <article class="exam-cat-card">
+          <h3><a href="{{ cat.url }}">{{ cat.label }}</a> <span class="muted small">{{ cat.count }} 個方案</span></h3>
+          {% if cat.departments %}
+            <ul class="exam-cat-depts">
+              {% for dept in cat.departments %}
+                <li><a href="{{ dept.url }}">{{ dept.label }}<span class="count">{{ dept.count }}</span></a></li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="muted small">課程建置中，歡迎<a href="{% url 'contact' %}?category={{ cat.category|urlencode }}">填表詢問</a>。</p>
+          {% endif %}
+          <a class="link-more" href="{{ cat.url }}">查看全部{{ cat.label }}課程{% include "partials/icon.html" with name="arrow-right" %}</a>
+        </article>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
 <!-- ===== Hot News：兩個可收合區塊 ===== -->
 <section class="news">
   <div class="container">
@@ -51,15 +75,26 @@
         </ul>
       </details>
 
-      <details class="accordion accordion-orange">
-        <summary>{% include "partials/icon.html" with name="cap" %}研究所考試資訊</summary>
-        <ul class="news-list">
-          {% for news in exam_news %}
-            <li><time datetime="{{ news.date|date:'Y-m-d' }}">{{ news.date|date:"m/d" }}</time>{{ news.title }}</li>
-          {% empty %}
-            <li class="empty">目前沒有考試資訊。</li>
+      <!-- 考試資訊：研究所／轉學考／公職・國營各一組（後台「消息公告」選對應分類即可新增） -->
+      <details class="accordion accordion-orange" open>
+        <summary>{% include "partials/icon.html" with name="cap" %}考試資訊</summary>
+        <div class="exam-news">
+          {% for group in exam_groups %}
+            <section class="exam-news-group" aria-labelledby="exam-news-{{ forloop.counter }}">
+              <div class="exam-news-head">
+                <h3 id="exam-news-{{ forloop.counter }}">{{ group.label }}</h3>
+                <a href="{{ group.url }}">看{{ group.label }}課程{% if group.count %}（{{ group.count }}）{% endif %}{% include "partials/icon.html" with name="arrow-right" cls="icon-sm" %}</a>
+              </div>
+              <ul class="news-list">
+                {% for news in group.news %}
+                  <li><time datetime="{{ news.date|date:'Y-m-d' }}">{{ news.date|date:"m/d" }}</time>{{ news.title }}</li>
+                {% empty %}
+                  <li class="empty">目前沒有{{ group.label }}考試資訊。</li>
+                {% endfor %}
+              </ul>
+            </section>
           {% endfor %}
-        </ul>
+        </div>
       </details>
     </div>
   </div>

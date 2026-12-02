@@ -69,7 +69,7 @@
               <p><b>時段與彈性：</b>{{ plan.schedule }}</p>
               <p><b>課程特色：</b>{{ plan.feature }}</p>
               <div class="option-foot">
-                <p class="price">NT$ {{ plan.price_min }} ～ NT$ {{ plan.price_max }}</p>
+                <p class="price">{{ plan.price_text }}</p>
                 <a class="btn btn-soft btn-sm" href="{% url 'contact' %}?category={{ course.category|urlencode }}&amp;course={{ course.title|urlencode }}&amp;plan={{ plan.name|urlencode }}">報名此方案{% include "partials/icon.html" with name="arrow-right" %}</a>
               </div>
             </article>

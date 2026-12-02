@@ -38,23 +38,18 @@
           </button>
           <!--
             兩層選單（作業一 Frame 4、Frame 7）：
-            研究所的各所 → 該所的考科與師資（Flow 2 學生）；公職/國營的各類 → 該類課程與簡章（Flow 3 社會人士）
+            研究所的各所 → 該所的考科與師資（Flow 2 學生）；轉學考、公職/國營的各類 → 該類課程與簡章（Flow 3 社會人士）
           -->
           <div class="dropdown-menu">
-            <div class="menu-group">
-              <a class="menu-head" href="{% url 'course_list' %}?category=研究所">研究所</a>
-              <a class="menu-sub" href="{% url 'teacher_list' %}?category=研究所&amp;department=資訊工程類">資訊工程所</a>
-              <a class="menu-sub" href="{% url 'teacher_list' %}?category=研究所&amp;department=電機電子類">電機所</a>
-              <a class="menu-sub" href="{% url 'teacher_list' %}?category=研究所&amp;department=商管類">商研所</a>
-            </div>
-            <div class="menu-group">
-              <a class="menu-head" href="{% url 'course_list' %}?category=轉學考">轉學考</a>
-            </div>
-            <div class="menu-group">
-              <a class="menu-head" href="{% url 'course_list' %}?category=公職/國營">公職／國營</a>
-              <a class="menu-sub" href="{% url 'course_list' %}?category=公職/國營&amp;department=資訊工程類">國營事業－資訊類</a>
-              <a class="menu-sub" href="{% url 'course_list' %}?category=公職/國營&amp;department=機械類">國營事業－機械類</a>
-            </div>
+            <!-- 類別與科系由 school/context_processors.py 依資料庫的課程產生，新增課程後自動出現 -->
+            {% for cat in nav_categories %}
+              <div class="menu-group">
+                <a class="menu-head" href="{{ cat.url }}">{{ cat.label }}</a>
+                {% for dept in cat.departments %}
+                  <a class="menu-sub" href="{{ dept.url }}">{{ dept.label }}</a>
+                {% endfor %}
+              </div>
+            {% endfor %}
             <a class="menu-all" href="{% url 'course_list' %}">全部課程方案</a>
           </div>
         </div>
@@ -67,7 +62,8 @@
 
         <!-- 登入前 / 登入後 顯示不同按鈕 -->
         {% if user.is_authenticated %}
-          <a class="nav-link nav-member" href="{% url 'member' %}">{% include "partials/icon.html" with name="user" %}{{ user.first_name|default:user.username }}</a>
+          <!-- 使用者名稱 → 帳號設定（「雲端學習」才是會員中心；兩個連到同一頁會同時被標成目前頁面） -->
+          <a class="nav-link nav-member" href="{% url 'account_settings' %}" title="帳號設定">{% include "partials/icon.html" with name="user" %}{{ user.first_name|default:user.username }}</a>
           <form class="nav-logout" method="post" action="{% url 'logout' %}">
             {% csrf_token %}
             <button class="btn btn-outline btn-sm" type="submit">{% include "partials/icon.html" with name="logout" %}登出</button>

@@ -793,3 +793,26 @@ body.has-compare .site-footer { padding-bottom: 90px; }
 .my-feedback-result p { white-space: pre-wrap; word-break: break-word; }
 .satisfaction-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .stats-tile small { font-size: .75rem; }
+
+/* ===== 首頁：依考試類別找課程、考試資訊分組 ===== */
+.exam-categories { padding: 8px 0 28px; }
+.exam-cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.exam-cat-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.exam-cat-card h3 { margin: 0; font-size: 1.1rem; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.exam-cat-card h3 a { color: var(--navy); text-decoration: none; }
+.exam-cat-depts { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.exam-cat-depts a {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border: 1px solid var(--navy-line);
+  border-radius: 999px; color: var(--navy); font-size: .9rem; text-decoration: none; background: #fff;
+}
+.exam-cat-depts a:hover { background: #eef0f8; }
+.exam-cat-depts .count { min-width: 1.4em; padding: 0 5px; border-radius: 999px; background: #eef0f8; font-size: .75rem; font-weight: 700; text-align: center; }
+.exam-cat-card .link-more { margin-top: auto; }
+.exam-news { display: grid; gap: 4px; padding: 6px 0 10px; }
+.exam-news-group { padding: 8px 24px 0; }
+.exam-news-group + .exam-news-group { border-top: 1px dashed var(--line); }
+.exam-news-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; }
+.exam-news-head h3 { margin: 0; font-size: 1rem; color: var(--orange-dark, #b5541c); }
+.exam-news-head a { font-size: .85rem; color: var(--navy); display: inline-flex; align-items: center; gap: 2px; }
+.exam-news .news-list { padding: 6px 0 8px 18px; }
+@media (max-width: 900px) { .exam-cat-grid { grid-template-columns: 1fr; } }
