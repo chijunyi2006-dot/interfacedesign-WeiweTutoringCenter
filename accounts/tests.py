@@ -219,7 +219,8 @@ class HistoryTests(TestCase):
     def test_feedback_links_to_member(self):
         import json
         from tracking.models import Feedback
-        payload = {"student_id": "B11317000", "name": "王小明", "group_no": 1, "page_id": "home", "rating": "like", "comment": "好用"}
+        payload = {"student_id": "B11317000", "name": "王小明", "group_no": 1, "page_id": "home", "rating": "like",
+                   "comment": "好用", "features": ["faq"]}
         self.client.post("/api/feedback/", json.dumps(payload), content_type="application/json")   # 訪客
         self.client.force_login(self.user)
         self.client.post("/api/feedback/", json.dumps({**payload, "comment": "登入後送的"}), content_type="application/json")

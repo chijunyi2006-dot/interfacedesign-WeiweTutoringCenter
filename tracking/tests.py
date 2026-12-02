@@ -97,7 +97,7 @@ class EventApiTests(TestCase):
         self.assertEqual(response.status_code, 413)
 
 
-WHO = {"student_id": "b11317050", "name": " 王小明 ", "group_no": 1}
+WHO = {"student_id": "b11317050", "name": " 王小明 ", "group_no": 1, "features": ["course_search"]}
 
 
 class FeedbackApiTests(TestCase):
@@ -121,6 +121,30 @@ class FeedbackApiTests(TestCase):
         ok = self.post({**WHO, "student_id": "m11317050", "page_id": "home", "rating": "like", "comment": "好用"})
         self.assertEqual(ok.status_code, 200)
         self.assertEqual(Feedback.objects.get().student_id, "M11317050")
+
+    def test_features_required_and_whitelisted(self):
+        base = {**WHO, "page_id": "home", "rating": "like", "comment": "好用"}
+        for bad in ([], None, "course_search", ["hack"], ["course_search", 3], [["faq"]]):
+            response = self.post({**base, "features": bad})
+            self.assertEqual(response.status_code, 400, bad)
+        self.assertIn("至少勾選一個", self.post({**base, "features": []}).json()["message"])
+        payload = dict(base); payload.pop("features")
+        self.assertEqual(self.post(payload).status_code, 400)
+        ok = self.post({**base, "features": ["faq", "course_search", "faq"]})
+        self.assertEqual(ok.status_code, 200)
+        record = Feedback.objects.get()
+        self.assertEqual(record.features, ["course_search", "faq"])        # 去重、依清單順序
+        self.assertEqual(record.features_label, "課程搜尋與篩選、常見問題")
+        body = ok.json()
+        self.assertEqual(body["features"], ["課程搜尋與篩選", "常見問題"])
+        self.assertRegex(body["created_at"], r"^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$")
+
+    def test_template_checkboxes_match_backend_list(self):
+        import re
+        from .models import FEEDBACK_FEATURES
+        html = open("templates/partials/feedback.html", encoding="utf-8").read()
+        values = re.findall(r'name="features" value="([^"]+)">([^<]+)</label>', html)
+        self.assertEqual(values, FEEDBACK_FEATURES)
 
     def test_group_accepts_numeric_string(self):
         response = self.post({**WHO, "group_no": "07", "page_id": "home", "rating": "like", "comment": "好用"})
@@ -184,11 +208,12 @@ class StatsTests(TestCase):
             self.add(10 + i, "nav_click", "home", "nav_teachers", session=s)
         self.add(20, "search", "teachers", "teacherKeyword", keyword_length=3, result_count=0)
         self.add(21, "filter_change", "courses", "filter_category", filter_name="category", selected_value="研究所")
-        Feedback.objects.create(student_id="B11317050", name="王小明", group_no=1, page_id="home", rating="like", comment="讚")
+        Feedback.objects.create(student_id="B11317050", name="王小明", group_no=1, page_id="home", rating="like", comment="讚",
+                                features=["course_search", "faq"])
         Feedback.objects.create(page_id="home", rating="dislike", comment="舊資料沒有學號")
 
     def test_only_staff_can_open(self):
-        for url in ("/stats/", "/stats/feedback.csv", "/stats/events.csv"):
+        for url in ("/stats/", "/stats/feedback.csv", "/stats/events.csv", "/stats/summary.csv"):
             self.assertEqual(self.client.get(url).status_code, 302, url)          # 未登入 → 導到登入頁
             self.client.force_login(self.normal)
             self.assertEqual(self.client.get(url).status_code, 302, url)          # 一般會員也不行
@@ -211,13 +236,65 @@ class StatsTests(TestCase):
         groups = {row["group"]: row["count"] for row in stats["groups"]}
         self.assertEqual(groups["第 01 組"], 1)
 
+    def test_slide_statistics(self):
+        """作業二簡報第 7 頁的四項統計＋折線圖資料"""
+        from .stats import build_stats
+        stats = build_stats()
+        pages = {row["page_id"]: row for row in stats["pages"]}
+        # 1. 各頁面操作次數：首頁 3 次導覽、師資頁 1 次搜尋、課程頁 1 次篩選（進入頁面與停留不算）
+        self.assertEqual((pages["home"]["ops"], pages["teachers"]["ops"], pages["courses"]["ops"]), (3, 1, 1))
+        chart = stats["charts"]["page_ops"]
+        self.assertEqual((chart["labels"][0], sorted(chart["values"])), ("首頁", [1, 1, 3]))
+        # 4. 使用者回饋統計
+        fs = stats["feedback_summary"]
+        self.assertEqual((fs["total"], fs["like"], fs["dislike"], fs["like_rate"], fs["students"], fs["groups"]), (2, 1, 1, 50, 1, 1))
+        by_feature = {row["label"]: row for row in stats["feedback_features"]}
+        self.assertEqual(set(by_feature), {"課程搜尋與篩選", "常見問題"})
+        self.assertEqual(by_feature["常見問題"]["like"], 1)
+        # 每日趨勢：今天 5 次操作、3 次瀏覽、2 位訪客、2 則回饋
+        today = stats["daily"][-1]
+        self.assertEqual((today["ops"], today["views"], today["visitors"], today["feedback"]), (5, 3, 2, 2))
+        self.assertEqual(stats["charts"]["daily"]["values"][-1], 5)
+        # 從資料庫讀回的最新紀錄：含點擊與停留
+        details = [e["detail"] for e in stats["recent_events"]]
+        self.assertEqual(len(stats["recent_events"]), UIEvent.objects.count())
+        self.assertIn("前景停留 10 秒", details)
+        self.assertIn("師資搜尋框", details)
+
+    def test_date_filters(self):
+        from datetime import timedelta
+        from .stats import build_stats, filter_events
+        old = timezone.now() - timedelta(days=40)
+        UIEvent.objects.filter(seq=1).update(occurred_at=old)
+        self.assertEqual(build_stats("30")["summary"]["events"], UIEvent.objects.count() - 1)
+        today = timezone.localdate()
+        events, feedback = filter_events("custom", today, today)
+        self.assertEqual((events.count(), feedback.count()), (UIEvent.objects.count() - 1, 2))
+        events, _ = filter_events("custom", old.date(), old.date())
+        self.assertEqual(events.count(), 1)
+        self.client.force_login(self.staff)
+        page = self.client.get("/stats/", {"start": today.isoformat(), "end": today.isoformat()})
+        self.assertContains(page, "目前顯示：")
+        self.assertContains(page, f"start={today.isoformat()}&amp;end={today.isoformat()}")
+        self.assertEqual(self.client.get("/stats/", {"start": "not-a-date"}).status_code, 200)
+        self.assertEqual(self.client.get("/stats/", {"period": "visit"}).status_code, 200)
+
+    def test_summary_csv(self):
+        self.client.force_login(self.staff)
+        text = b"".join(self.client.get("/stats/summary.csv").streaming_content).decode("utf-8")
+        for heading in ("【1. 各頁面操作次數與 3. 各頁面平均停留時間】", "【2. 各功能使用次數】", "【4. 使用者回饋統計】", "【每日趨勢】"):
+            self.assertIn(heading, text)
+        self.assertIn("首頁,2,2,3,", text)                       # 首頁：瀏覽 2、訪客 2、操作 3
+        self.assertIn("2,1,1,50,1,1", text)                      # 回饋摘要
+
     def test_page_renders_for_staff(self):
         self.client.force_login(self.staff)
         for period in ("all", "1", "7", "30", "bogus"):
             response = self.client.get("/stats/", {"period": period})
             self.assertEqual(response.status_code, 200, period)
         html = response.content.decode()
-        self.assertIn("各頁面停留時間", html)
+        for heading in ("各頁面操作次數", "各功能使用次數", "各頁面平均停留時間", "使用者回饋統計", "每日操作趨勢", "最新操作紀錄（從資料庫讀回）"):
+            self.assertIn(heading, html)
         self.assertIn("導覽列／頁尾：師資介紹", html)
         self.assertIn("B11317050", html)
         self.assertNotIn("js/tracker.js", html)       # 統計頁本身不載入 tracker，不記錄
@@ -228,7 +305,7 @@ class StatsTests(TestCase):
         self.client.force_login(self.staff)
         feedback_csv = b"".join(self.client.get("/stats/feedback.csv").streaming_content).decode("utf-8")
         self.assertTrue(feedback_csv.startswith("﻿編號,組別,學號,姓名"))
-        self.assertIn("B11317050,王小明,首頁,有幫助,讚", feedback_csv)
+        self.assertIn("B11317050,王小明,課程搜尋與篩選、常見問題,首頁,有幫助,讚", feedback_csv)
         events_csv = b"".join(self.client.get("/stats/events.csv").streaming_content).decode("utf-8")
         self.assertEqual(events_csv.count("\r\n"), 1 + UIEvent.objects.count())
 

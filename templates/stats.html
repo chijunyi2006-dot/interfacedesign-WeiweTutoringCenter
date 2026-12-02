@@ -10,6 +10,9 @@
   <!--
     統計頁（只有管理員看得到，由 tracking/views.py 的 stats_dashboard 產生，數字來自 tracking/stats.py）。
     刻意不繼承 base.html：這頁不載入 tracker.js，管理員看統計不會被算進操作紀錄。
+    區塊順序對應作業二簡報第 7 頁「統計分析方向」：
+      1 各頁面操作次數、2 各功能使用次數、3 各頁面平均停留時間、4 使用者回饋統計；另有每日趨勢折線圖。
+    每張圖都可以「下載圖表 PNG」貼到成果簡報。
   -->
 </head>
 <body class="stats-page">
@@ -17,7 +20,7 @@
   <div class="container stats-header-inner">
     <div>
       <h1>網站使用統計</h1>
-      <p class="muted small">資料更新到 {{ generated_at|date:"Y-m-d H:i" }}｜「訪客」以瀏覽器分頁計算（session），不等於真實人數</p>
+      <p class="muted small">第 1 組　雲林偉文文教網站改版｜資料更新到 {{ generated_at|date:"Y-m-d H:i" }}｜「訪客」以瀏覽器分頁計算（session），不等於真實人數</p>
     </div>
     <nav class="stats-links" aria-label="統計頁連結">
       <a class="btn btn-outline btn-sm" href="{% url 'home' %}">回網站</a>
@@ -33,53 +36,55 @@
         <a class="stats-period{% if value == period %} is-active{% endif %}" href="?period={{ value }}"{% if value == period %} aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
     </div>
-    <div class="stats-downloads">
-      <a class="btn btn-outline btn-sm" href="{% url 'stats_feedback_csv' %}?period={{ period }}">下載意見回饋 CSV</a>
-      <a class="btn btn-outline btn-sm" href="{% url 'stats_events_csv' %}?period={{ period }}">下載操作紀錄 CSV</a>
-    </div>
+    <form class="stats-range" method="get" aria-label="自訂日期範圍">
+      <label>從 <input type="date" name="start" value="{{ start|date:'Y-m-d' }}"></label>
+      <label>到 <input type="date" name="end" value="{{ end|date:'Y-m-d' }}"></label>
+      <button class="btn btn-outline btn-sm" type="submit">套用</button>
+    </form>
   </div>
+  <div class="stats-downloads">
+    <span class="muted small">下載（依目前期間）：</span>
+    <a class="btn btn-outline btn-sm" href="{% url 'stats_summary_csv' %}?{{ query }}">統計摘要 CSV</a>
+    <a class="btn btn-outline btn-sm" href="{% url 'stats_feedback_csv' %}?{{ query }}">意見回饋 CSV</a>
+    <a class="btn btn-outline btn-sm" href="{% url 'stats_events_csv' %}?{{ query }}">操作紀錄 CSV</a>
+  </div>
+  {% if period == "custom" %}<p class="muted small stats-note">目前顯示：{{ start|date:"Y-m-d"|default:"最早" }} ～ {{ end|date:"Y-m-d"|default:"今天" }}</p>{% endif %}
 
   <!-- ===== 總覽 ===== -->
   <section class="stats-tiles" aria-label="總覽">
     <div class="stats-tile"><span>訪客數</span><b>{{ summary.visitors }}</b></div>
     <div class="stats-tile"><span>頁面瀏覽</span><b>{{ summary.page_views }}</b></div>
-    <div class="stats-tile"><span>功能使用次數</span><b>{{ summary.feature_uses }}</b></div>
-    <div class="stats-tile"><span>總停留時間</span><b>{{ summary.total_time }}</b></div>
+    <div class="stats-tile"><span>操作次數</span><b>{{ summary.feature_uses }}</b></div>
+    <div class="stats-tile"><span>總前景停留時間</span><b>{{ summary.total_time }}</b></div>
     <div class="stats-tile"><span>意見回饋</span><b>{{ summary.feedback }}</b></div>
-    <div class="stats-tile"><span>全部紀錄筆數</span><b>{{ summary.events }}</b></div>
+    <div class="stats-tile"><span>資料庫紀錄筆數</span><b>{{ summary.events }}</b></div>
   </section>
 
   {% if not summary.events and not summary.feedback %}
     <p class="stats-empty">這段期間還沒有資料。打開網站逛一逛，或換一個統計期間再看。</p>
   {% endif %}
 
-  <!-- ===== 頁面停留時間 ===== -->
-  <section class="stats-card" aria-labelledby="pages-title">
-    <h2 id="pages-title">各頁面停留時間</h2>
-    <p class="muted small">平均停留＝該頁總停留時間 ÷ 瀏覽次數。只算頁面真的顯示在螢幕上的時間；單段超過 30 分鐘以 30 分鐘計。</p>
-    {% if pages %}
-      <div class="stats-chart" style="height: {% widthratio pages|length 1 40 %}px; min-height: 160px;">
-        <canvas id="pageChart" role="img" aria-label="各頁面平均停留秒數長條圖，詳細數字見下表"></canvas>
+  <!-- ===== 1. 各頁面操作次數 ===== -->
+  <section class="stats-card" aria-labelledby="page-ops-title">
+    <div class="stats-card-head">
+      <h2 id="page-ops-title"><span class="stats-no">1</span>各頁面操作次數</h2>
+      {% if charts.page_ops.labels %}<button class="btn btn-outline btn-sm" type="button" data-download-chart="pageOpsChart" data-filename="1_各頁面操作次數">下載圖表 PNG</button>{% endif %}
+    </div>
+    <p class="muted small">在該頁面上點連結、按鈕、搜尋、篩選、送出表單的次數（不含進入頁面與停留時間）。各頁數字也列在第 3 項的表格。</p>
+    {% if charts.page_ops.labels %}
+      <div class="stats-chart" style="height: {% widthratio charts.page_ops.labels|length 1 40 %}px; min-height: 160px;">
+        <canvas id="pageOpsChart" role="img" aria-label="各頁面操作次數長條圖，數字見第 3 項表格"></canvas>
       </div>
-      <div class="stats-scroll">
-        <table class="stats-table">
-          <thead><tr><th scope="col">頁面</th><th scope="col" class="num">瀏覽次數</th><th scope="col" class="num">訪客數</th><th scope="col" class="num">總停留時間</th><th scope="col" class="num">平均每次停留</th></tr></thead>
-          <tbody>
-          {% for row in pages %}
-            <tr><th scope="row">{{ row.label }}</th><td class="num">{{ row.views }}</td><td class="num">{{ row.visitors }}</td><td class="num">{{ row.total_text }}</td><td class="num">{{ row.avg_text }}</td></tr>
-          {% endfor %}
-          </tbody>
-        </table>
-      </div>
-    {% else %}
-      <p class="muted">還沒有頁面瀏覽紀錄。</p>
-    {% endif %}
+    {% else %}<p class="muted">還沒有操作紀錄。</p>{% endif %}
   </section>
 
-  <!-- ===== 功能使用排行 ===== -->
+  <!-- ===== 2. 各功能使用次數 ===== -->
   <section class="stats-card" aria-labelledby="features-title">
-    <h2 id="features-title">功能使用排行</h2>
-    <p class="muted small">按鈕、連結、搜尋、篩選、表單的使用次數（不含進入頁面與停留時間）。共 {{ feature_total_kinds }} 種功能，列出前 30 名。</p>
+    <div class="stats-card-head">
+      <h2 id="features-title"><span class="stats-no">2</span>各功能使用次數</h2>
+      {% if features %}<button class="btn btn-outline btn-sm" type="button" data-download-chart="featureChart" data-filename="2_各功能使用次數">下載圖表 PNG</button>{% endif %}
+    </div>
+    <p class="muted small">按鈕、連結、搜尋、篩選、表單的使用次數。共 {{ feature_total_kinds }} 種功能，圖表顯示前 10 名，表格列出前 30 名。</p>
     {% if features %}
       <div class="stats-chart" style="height: {% widthratio charts.features.labels|length 1 40 %}px; min-height: 160px;">
         <canvas id="featureChart" role="img" aria-label="使用次數前 10 名的功能長條圖，詳細數字見下表"></canvas>
@@ -99,70 +104,78 @@
     {% endif %}
   </section>
 
-  <div class="stats-grid">
-    <section class="stats-card" aria-labelledby="types-title">
-      <h2 id="types-title">各類操作次數</h2>
-      {% if types %}
-        <table class="stats-table">
-          <thead><tr><th scope="col">種類</th><th scope="col" class="num">次數</th></tr></thead>
-          <tbody>{% for row in types %}<tr><th scope="row">{{ row.label }}</th><td class="num">{{ row.count }}</td></tr>{% endfor %}</tbody>
-        </table>
-      {% else %}<p class="muted">沒有資料。</p>{% endif %}
-    </section>
-
-    <section class="stats-card" aria-labelledby="search-title">
-      <h2 id="search-title">搜尋</h2>
-      <p>共搜尋 <b>{{ search.total }}</b> 次，其中 <b>{{ search.zero }}</b> 次找不到結果{% if search.total %}（{% widthratio search.zero search.total 100 %}%）{% endif %}。</p>
-      <p class="muted small">不記錄搜尋文字，只記長度與結果數。「找不到結果」多代表使用者想找的東西網站上沒有。</p>
-      {% if search.rows %}
-        <table class="stats-table">
-          <thead><tr><th scope="col">搜尋框</th><th scope="col" class="num">次數</th></tr></thead>
-          <tbody>{% for row in search.rows %}<tr><th scope="row">{{ row.label }}</th><td class="num">{{ row.count }}</td></tr>{% endfor %}</tbody>
-        </table>
+  <!-- ===== 3. 各頁面平均停留時間 ===== -->
+  <section class="stats-card" aria-labelledby="pages-title">
+    <div class="stats-card-head">
+      <h2 id="pages-title"><span class="stats-no">3</span>各頁面平均停留時間</h2>
+      {% if charts.pages.labels %}<button class="btn btn-outline btn-sm" type="button" data-download-chart="pageChart" data-filename="3_各頁面平均停留時間">下載圖表 PNG</button>{% endif %}
+    </div>
+    <p class="muted small">平均停留＝該頁總前景停留時間 ÷ 瀏覽次數。只算頁面真的顯示在螢幕上（前景）的時間；單段超過 30 分鐘以 30 分鐘計。</p>
+    {% if pages %}
+      {% if charts.pages.labels %}
+        <div class="stats-chart" style="height: {% widthratio charts.pages.labels|length 1 40 %}px; min-height: 160px;">
+          <canvas id="pageChart" role="img" aria-label="各頁面平均停留秒數長條圖，詳細數字見下表"></canvas>
+        </div>
       {% endif %}
-    </section>
-
-    <section class="stats-card" aria-labelledby="filters-title">
-      <h2 id="filters-title">最常用的篩選條件</h2>
-      {% if filters %}
+      <div class="stats-scroll">
         <table class="stats-table">
-          <thead><tr><th scope="col">篩選</th><th scope="col">選擇</th><th scope="col" class="num">次數</th></tr></thead>
-          <tbody>{% for row in filters %}<tr><th scope="row">{{ row.filter }}</th><td>{{ row.value }}</td><td class="num">{{ row.count }}</td></tr>{% endfor %}</tbody>
+          <thead><tr><th scope="col">頁面</th><th scope="col" class="num">瀏覽次數</th><th scope="col" class="num">訪客數</th><th scope="col" class="num">操作次數</th><th scope="col" class="num">總停留時間</th><th scope="col" class="num">平均每次停留</th></tr></thead>
+          <tbody>
+          {% for row in pages %}
+            <tr><th scope="row">{{ row.label }}</th><td class="num">{{ row.views }}</td><td class="num">{{ row.visitors }}</td><td class="num">{{ row.ops }}</td><td class="num">{{ row.total_text }}</td><td class="num">{{ row.avg_text }}</td></tr>
+          {% endfor %}
+          </tbody>
         </table>
-      {% else %}<p class="muted">沒有資料。</p>{% endif %}
-    </section>
-
-    <section class="stats-card" aria-labelledby="invalid-title">
-      <h2 id="invalid-title">表單最常填錯的欄位</h2>
-      {% if invalid %}
-        <table class="stats-table">
-          <thead><tr><th scope="col">表單</th><th scope="col">欄位</th><th scope="col">原因</th><th scope="col" class="num">次數</th></tr></thead>
-          <tbody>{% for row in invalid %}<tr><th scope="row">{{ row.form }}</th><td>{{ row.field }}</td><td>{{ row.reason }}</td><td class="num">{{ row.count }}</td></tr>{% endfor %}</tbody>
-        </table>
-      {% else %}<p class="muted">沒有資料。</p>{% endif %}
-    </section>
-  </div>
-
-  <!-- ===== 意見回饋 ===== -->
-  <section class="stats-card" aria-labelledby="feedback-stats-title">
-    <h2 id="feedback-stats-title">意見回饋</h2>
-    <div class="stats-grid">
-      <div>
-        <h3>各頁評價</h3>
-        {% if feedback_pages %}
-          <table class="stats-table">
-            <thead><tr><th scope="col">頁面</th><th scope="col" class="num">有幫助</th><th scope="col" class="num">沒幫助</th><th scope="col" class="num">有幫助比例</th></tr></thead>
-            <tbody>{% for row in feedback_pages %}<tr><th scope="row">{{ row.label }}</th><td class="num">{{ row.like }}</td><td class="num">{{ row.dislike }}</td><td class="num">{{ row.like_rate }}%</td></tr>{% endfor %}</tbody>
-          </table>
-        {% else %}<p class="muted">沒有資料。</p>{% endif %}
       </div>
+    {% else %}
+      <p class="muted">還沒有頁面瀏覽紀錄。</p>
+    {% endif %}
+  </section>
+
+  <!-- ===== 4. 使用者回饋統計 ===== -->
+  <section class="stats-card" aria-labelledby="feedback-stats-title">
+    <div class="stats-card-head">
+      <h2 id="feedback-stats-title"><span class="stats-no">4</span>使用者回饋統計</h2>
+      {% if feedback_features %}<button class="btn btn-outline btn-sm" type="button" data-download-chart="feedbackFeatureChart" data-filename="4_各功能收到的回饋">下載圖表 PNG</button>{% endif %}
+    </div>
+    <div class="stats-tiles stats-tiles-sm">
+      <div class="stats-tile"><span>回饋數</span><b>{{ feedback_summary.total }}</b></div>
+      <div class="stats-tile"><span>👍 有幫助</span><b>{{ feedback_summary.like }}</b></div>
+      <div class="stats-tile"><span>👎 沒幫助</span><b>{{ feedback_summary.dislike }}</b></div>
+      <div class="stats-tile"><span>有幫助比例</span><b>{{ feedback_summary.like_rate }}%</b></div>
+      <div class="stats-tile"><span>填寫人數（學號）</span><b>{{ feedback_summary.students }}</b></div>
+      <div class="stats-tile"><span>來自幾組</span><b>{{ feedback_summary.groups }}</b></div>
+    </div>
+
+    <h3>各功能收到的回饋</h3>
+    <p class="muted small">依回饋時勾選的「本次操作的功能」統計；一則回饋可勾多個功能，所以合計會大於回饋數。</p>
+    {% if feedback_features %}
+      <div class="stats-chart" style="height: {% widthratio charts.feedback_features.labels|length 1 40 %}px; min-height: 160px;">
+        <canvas id="feedbackFeatureChart" role="img" aria-label="各功能收到的回饋則數長條圖，詳細數字見下表"></canvas>
+      </div>
+      <div class="stats-scroll"><table class="stats-table">
+        <thead><tr><th scope="col">操作的功能</th><th scope="col" class="num">有幫助</th><th scope="col" class="num">沒幫助</th><th scope="col" class="num">合計</th><th scope="col" class="num">有幫助比例</th></tr></thead>
+        <tbody>{% for row in feedback_features %}<tr><th scope="row">{{ row.label }}</th><td class="num">{{ row.like }}</td><td class="num">{{ row.dislike }}</td><td class="num">{{ row.total }}</td><td class="num">{{ row.like_rate }}%</td></tr>{% endfor %}</tbody>
+      </table></div>
+    {% else %}<p class="muted">還沒有勾選功能的回饋。</p>{% endif %}
+
+    <div class="stats-grid">
       <div>
         <h3>各組回饋數</h3>
         {% if groups %}
-          <table class="stats-table">
+          <div class="stats-scroll"><table class="stats-table">
             <thead><tr><th scope="col">組別</th><th scope="col" class="num">回饋數</th><th scope="col" class="num">填寫人數</th></tr></thead>
             <tbody>{% for row in groups %}<tr><th scope="row">{{ row.group }}</th><td class="num">{{ row.count }}</td><td class="num">{{ row.students }}</td></tr>{% endfor %}</tbody>
-          </table>
+          </table></div>
+        {% else %}<p class="muted">沒有資料。</p>{% endif %}
+      </div>
+      <div>
+        <h3>各頁評價</h3>
+        {% if feedback_pages %}
+          <div class="stats-scroll"><table class="stats-table">
+            <thead><tr><th scope="col">頁面</th><th scope="col" class="num">有幫助</th><th scope="col" class="num">沒幫助</th><th scope="col" class="num">有幫助比例</th></tr></thead>
+            <tbody>{% for row in feedback_pages %}<tr><th scope="row">{{ row.label }}</th><td class="num">{{ row.like }}</td><td class="num">{{ row.dislike }}</td><td class="num">{{ row.like_rate }}%</td></tr>{% endfor %}</tbody>
+          </table></div>
         {% else %}<p class="muted">沒有資料。</p>{% endif %}
       </div>
     </div>
@@ -171,7 +184,7 @@
     {% if recent_feedback %}
       <div class="stats-scroll">
         <table class="stats-table">
-          <thead><tr><th scope="col">時間</th><th scope="col">組別</th><th scope="col">學號</th><th scope="col">姓名</th><th scope="col">頁面</th><th scope="col">評價</th><th scope="col">意見</th></tr></thead>
+          <thead><tr><th scope="col">時間</th><th scope="col">組別</th><th scope="col">學號</th><th scope="col">姓名</th><th scope="col">操作的功能</th><th scope="col">評價</th><th scope="col">意見</th></tr></thead>
           <tbody>
           {% for f in recent_feedback %}
             <tr>
@@ -179,7 +192,7 @@
               <td class="nowrap">{{ f.group_label|default:"—" }}</td>
               <td>{{ f.student_id|default:"—" }}</td>
               <td>{{ f.name|default:"—" }}</td>
-              <td class="nowrap">{{ f.page_label }}</td>
+              <td>{{ f.features_label|default:"—" }}</td>
               <td class="nowrap">{{ f.get_rating_display }}</td>
               <td class="stats-comment">{{ f.comment }}</td>
             </tr>
@@ -189,42 +202,195 @@
       </div>
     {% else %}<p class="muted">還沒有意見回饋。</p>{% endif %}
   </section>
+
+  <!-- ===== 每日趨勢（折線圖） ===== -->
+  <section class="stats-card" aria-labelledby="daily-title">
+    <div class="stats-card-head">
+      <h2 id="daily-title">每日操作趨勢</h2>
+      {% if daily %}<button class="btn btn-outline btn-sm" type="button" data-download-chart="dailyChart" data-filename="每日操作次數">下載圖表 PNG</button>{% endif %}
+    </div>
+    <p class="muted small">折線圖為每天的操作次數；表格另列頁面瀏覽、訪客數與回饋數（依台灣時間的日期）。</p>
+    {% if daily %}
+      <div class="stats-chart" style="height: 280px;">
+        <canvas id="dailyChart" role="img" aria-label="每日操作次數折線圖，詳細數字見下表"></canvas>
+      </div>
+      <div class="stats-scroll">
+        <table class="stats-table">
+          <thead><tr><th scope="col">日期</th><th scope="col" class="num">操作次數</th><th scope="col" class="num">頁面瀏覽</th><th scope="col" class="num">訪客數</th><th scope="col" class="num">回饋數</th></tr></thead>
+          <tbody>{% for row in daily %}<tr><th scope="row">{{ row.date|date:"Y-m-d" }}</th><td class="num">{{ row.ops }}</td><td class="num">{{ row.views }}</td><td class="num">{{ row.visitors }}</td><td class="num">{{ row.feedback }}</td></tr>{% endfor %}</tbody>
+        </table>
+      </div>
+    {% else %}<p class="muted">沒有資料。</p>{% endif %}
+  </section>
+
+  <div class="stats-grid">
+    <section class="stats-card" aria-labelledby="types-title">
+      <h2 id="types-title">各類操作次數</h2>
+      {% if types %}
+        <div class="stats-scroll"><table class="stats-table">
+          <thead><tr><th scope="col">種類</th><th scope="col" class="num">次數</th></tr></thead>
+          <tbody>{% for row in types %}<tr><th scope="row">{{ row.label }}</th><td class="num">{{ row.count }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+      {% else %}<p class="muted">沒有資料。</p>{% endif %}
+    </section>
+
+    <section class="stats-card" aria-labelledby="search-title">
+      <h2 id="search-title">搜尋</h2>
+      <p>共搜尋 <b>{{ search.total }}</b> 次，其中 <b>{{ search.zero }}</b> 次找不到結果{% if search.total %}（{% widthratio search.zero search.total 100 %}%）{% endif %}。</p>
+      <p class="muted small">不記錄搜尋文字，只記長度與結果數。「找不到結果」多代表使用者想找的東西網站上沒有。</p>
+      {% if search.rows %}
+        <div class="stats-scroll"><table class="stats-table">
+          <thead><tr><th scope="col">搜尋框</th><th scope="col" class="num">次數</th></tr></thead>
+          <tbody>{% for row in search.rows %}<tr><th scope="row">{{ row.label }}</th><td class="num">{{ row.count }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+      {% endif %}
+    </section>
+
+    <section class="stats-card" aria-labelledby="filters-title">
+      <h2 id="filters-title">最常用的篩選條件</h2>
+      {% if filters %}
+        <div class="stats-scroll"><table class="stats-table">
+          <thead><tr><th scope="col">篩選</th><th scope="col">選擇</th><th scope="col" class="num">次數</th></tr></thead>
+          <tbody>{% for row in filters %}<tr><th scope="row">{{ row.filter }}</th><td>{{ row.value }}</td><td class="num">{{ row.count }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+      {% else %}<p class="muted">沒有資料。</p>{% endif %}
+    </section>
+
+    <section class="stats-card" aria-labelledby="invalid-title">
+      <h2 id="invalid-title">表單最常填錯的欄位</h2>
+      {% if invalid %}
+        <div class="stats-scroll"><table class="stats-table">
+          <thead><tr><th scope="col">表單</th><th scope="col">欄位</th><th scope="col">原因</th><th scope="col" class="num">次數</th></tr></thead>
+          <tbody>{% for row in invalid %}<tr><th scope="row">{{ row.form }}</th><td>{{ row.field }}</td><td>{{ row.reason }}</td><td class="num">{{ row.count }}</td></tr>{% endfor %}</tbody>
+        </table></div>
+      {% else %}<p class="muted">沒有資料。</p>{% endif %}
+    </section>
+  </div>
+
+  <!-- ===== 從資料庫讀回的最新紀錄（Week 11：確認點擊與停留都有存進 Neon） ===== -->
+  <section class="stats-card" aria-labelledby="recent-title">
+    <h2 id="recent-title">最新操作紀錄（從資料庫讀回）</h2>
+    <p class="muted small">直接讀取資料庫（Neon）裡最新 30 筆紀錄，可確認點擊與前景停留時間都有成功存入並讀回。</p>
+    {% if recent_events %}
+      <div class="stats-scroll">
+        <table class="stats-table">
+          <thead><tr><th scope="col" class="num">編號</th><th scope="col">發生時間</th><th scope="col">訪客</th><th scope="col" class="num">順序</th><th scope="col">種類</th><th scope="col">頁面</th><th scope="col">內容</th></tr></thead>
+          <tbody>
+          {% for e in recent_events %}
+            <tr><td class="num">{{ e.id }}</td><td class="nowrap">{{ e.time|date:"m-d H:i:s" }}</td><td><code>…{{ e.session }}</code></td><td class="num">{{ e.seq }}</td><td class="nowrap">{{ e.type }}</td><td class="nowrap">{{ e.page }}</td><td>{{ e.detail }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}<p class="muted">資料庫裡還沒有紀錄。</p>{% endif %}
+  </section>
 </main>
 
 {{ charts|json_script:"stats-charts" }}
 <script>
-  // 圖表：單一數列的橫向長條圖（一個顏色即可，數字細節在下方表格）
+  // 圖表：單一數列的長條圖／折線圖（一個顏色即可），長條末端標示數值；數字細節在各表格。
   document.addEventListener("DOMContentLoaded", function () {
     if (typeof Chart === "undefined") return;           // CDN 載不到就只顯示表格
     const charts = JSON.parse(document.getElementById("stats-charts").textContent);
-    const ink = getComputedStyle(document.body).getPropertyValue("--muted").trim() || "#5b6474";
-    Chart.defaults.font.family = getComputedStyle(document.body).fontFamily;
+    const style = getComputedStyle(document.body);
+    const ink = style.getPropertyValue("--muted").trim() || "#5b6474";
+    const navy = "#2c3f94";
+    Chart.defaults.font.family = style.fontFamily;
     Chart.defaults.color = ink;
+    Chart.defaults.devicePixelRatio = Math.max(window.devicePixelRatio || 1, 2);   // 至少 2 倍解析度，下載的 PNG 貼到簡報才清楚
+
+    // 在長條末端／折線點上方寫數值（簡報截圖時不用另外標）
+    const valueLabels = {
+      id: "valueLabels",
+      afterDatasetsDraw(chart) {
+        const { ctx } = chart;
+        const horizontal = chart.options.indexAxis === "y";
+        ctx.save();
+        ctx.fillStyle = "#1f2430";
+        ctx.font = "600 12px " + Chart.defaults.font.family;
+        chart.getDatasetMeta(0).data.forEach((el, i) => {
+          const value = chart.data.datasets[0].data[i];
+          if (horizontal) {
+            ctx.textAlign = "left"; ctx.textBaseline = "middle";
+            ctx.fillText(value, el.x + 6, el.y);
+          } else {
+            ctx.textAlign = "center"; ctx.textBaseline = "bottom";
+            ctx.fillText(value, el.x, el.y - 8);
+          }
+        });
+        ctx.restore();
+      },
+    };
 
     function barChart(id, data, unit) {
       const canvas = document.getElementById(id);
       if (!canvas || !data.labels.length) return;
+      const max = Math.max(...data.values, 1);
       new Chart(canvas, {
         type: "bar",
-        data: { labels: data.labels, datasets: [{ data: data.values, backgroundColor: "#2c3f94",
+        data: { labels: data.labels, datasets: [{ data: data.values, backgroundColor: navy,
           borderRadius: 4, borderSkipped: "start", barPercentage: 0.7, categoryPercentage: 0.9 }] },
         options: {
           indexAxis: "y",
           maintainAspectRatio: false,
-          plugins: {
-            legend: { display: false },
-            tooltip: { callbacks: { label: ctx => " " + ctx.parsed.x + " " + unit } },
-          },
+          layout: { padding: { right: 36 } },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => " " + ctx.parsed.x + " " + unit } } },
           scales: {
-            x: { beginAtZero: true, grid: { color: "rgba(0,0,0,.06)" }, border: { display: false },
+            x: { beginAtZero: true, suggestedMax: max * 1.1, grid: { color: "rgba(0,0,0,.06)" }, border: { display: false },
                  title: { display: true, text: unit }, ticks: { precision: 0 } },
             y: { grid: { display: false }, border: { display: false } },
           },
         },
+        plugins: [valueLabels],
       });
     }
+
+    function lineChart(id, data, unit) {
+      const canvas = document.getElementById(id);
+      if (!canvas || !data.labels.length) return;
+      new Chart(canvas, {
+        type: "line",
+        data: { labels: data.labels, datasets: [{ data: data.values, borderColor: navy, backgroundColor: navy,
+          borderWidth: 2, pointRadius: 4, pointHoverRadius: 6, tension: 0 }] },
+        options: {
+          maintainAspectRatio: false,
+          layout: { padding: { top: 24 } },
+          interaction: { mode: "index", intersect: false },
+          plugins: { legend: { display: false }, tooltip: { callbacks: { label: ctx => " " + ctx.parsed.y + " " + unit } } },
+          scales: {
+            x: { grid: { display: false }, title: { display: true, text: "日期" } },
+            y: { beginAtZero: true, grid: { color: "rgba(0,0,0,.06)" }, border: { display: false },
+                 title: { display: true, text: unit }, ticks: { precision: 0 } },
+          },
+        },
+        plugins: data.labels.length <= 20 ? [valueLabels] : [],
+      });
+    }
+
+    barChart("pageOpsChart", charts.page_ops, "次（操作次數）");
+    barChart("featureChart", charts.features, "次（使用次數）");
     barChart("pageChart", charts.pages, "秒（平均每次停留）");
-    barChart("featureChart", charts.features, "次");
+    barChart("feedbackFeatureChart", charts.feedback_features, "則（回饋數）");
+    lineChart("dailyChart", charts.daily, "次（操作次數）");
+
+    // 下載圖表 PNG：白底，方便貼進成果簡報
+    document.querySelectorAll("[data-download-chart]").forEach(button => {
+      button.addEventListener("click", () => {
+        const chart = Chart.getChart(button.dataset.downloadChart);
+        if (!chart) return;
+        const source = chart.canvas;
+        const out = document.createElement("canvas");
+        out.width = source.width; out.height = source.height;
+        const ctx = out.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, out.width, out.height);
+        ctx.drawImage(source, 0, 0);
+        const link = document.createElement("a");
+        link.download = button.dataset.filename + ".png";
+        link.href = out.toDataURL("image/png");
+        link.click();
+      });
+    });
   });
 </script>
 </body>

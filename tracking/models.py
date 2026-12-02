@@ -27,6 +27,23 @@ class UIEvent(models.Model):
         return f"#{self.seq} {self.event_type} @ {self.page_id}/{self.target_id}"
 
 
+# 意見回饋可勾選的「本次操作的功能」（作業二互訪紀錄要寫「實際操作的功能」）。
+# 改這份清單時，templates/partials/feedback.html 的勾選框要一起改（tests.py 會檢查兩邊一致）。
+FEEDBACK_FEATURES = [
+    ("course_search", "課程搜尋與篩選"),
+    ("course_detail", "課程詳情與收藏"),
+    ("teachers", "師資介紹與比較"),
+    ("rankings", "榜單與年度圖表"),
+    ("account", "註冊、登入與帳號設定"),
+    ("member", "雲端學習（會員中心）"),
+    ("contact", "聯絡諮詢表單"),
+    ("line", "LINE 專人諮詢"),
+    ("faq", "常見問題"),
+    ("other", "其他"),
+]
+FEEDBACK_FEATURE_LABELS = dict(FEEDBACK_FEATURES)
+
+
 class Feedback(models.Model):
     """使用者在頁面下方送出的按讚／倒讚與意見。"""
 
@@ -40,6 +57,8 @@ class Feedback(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
                              related_name="feedbacks", verbose_name="會員帳號")
     page_id = models.CharField("頁面代碼", max_length=100)
+    # 本次操作的功能（FEEDBACK_FEATURES 的代碼清單，至少一個；舊資料為空清單）
+    features = models.JSONField("操作的功能", default=list, blank=True)
     rating = models.CharField("頁面評價", max_length=10, choices=RATING_CHOICES)
     comment = models.TextField("意見內容", max_length=2000)
     created_at = models.DateTimeField("送出時間", auto_now_add=True)
@@ -52,6 +71,10 @@ class Feedback(models.Model):
     def __str__(self):
         who = f"{self.group_label} {self.student_id} {self.name}".strip()
         return f"{who} {self.page_id} - {self.get_rating_display()}".strip()
+
+    @property
+    def features_label(self):
+        return "、".join(FEEDBACK_FEATURE_LABELS.get(key, key) for key in (self.features or []))
 
     @property
     def group_label(self):

@@ -7,7 +7,7 @@
 <section id="feedback" class="feedback-section" aria-labelledby="feedback-title">
   <div class="container">
     <h2 id="feedback-title">網站意見回饋</h2>
-    <p class="muted">這個頁面對你有幫助嗎？歡迎留下評價與建議。</p>
+    <p class="muted">試用過網站的功能了嗎？請勾選你操作過的功能，留下評價與具體建議。</p>
     <form id="feedback-form" class="feedback-form" data-api-url="{% url 'receive_feedback' %}" novalidate>
       {% csrf_token %}
       <div class="feedback-identity">
@@ -25,8 +25,22 @@
           <input id="feedback-group" name="group_no" type="number" required min="1" max="99" step="1" inputmode="numeric" placeholder="例如：1">
         </div>
       </div>
+      <!-- 本次操作的功能（至少一個）：代碼要和 tracking/models.py 的 FEEDBACK_FEATURES 一致 -->
+      <fieldset class="form-row feedback-features">
+        <legend>本次操作的功能（必選，可複選）</legend>
+        <label><input type="checkbox" name="features" value="course_search">課程搜尋與篩選</label>
+        <label><input type="checkbox" name="features" value="course_detail">課程詳情與收藏</label>
+        <label><input type="checkbox" name="features" value="teachers">師資介紹與比較</label>
+        <label><input type="checkbox" name="features" value="rankings">榜單與年度圖表</label>
+        <label><input type="checkbox" name="features" value="account">註冊、登入與帳號設定</label>
+        <label><input type="checkbox" name="features" value="member">雲端學習（會員中心）</label>
+        <label><input type="checkbox" name="features" value="contact">聯絡諮詢表單</label>
+        <label><input type="checkbox" name="features" value="line">LINE 專人諮詢</label>
+        <label><input type="checkbox" name="features" value="faq">常見問題</label>
+        <label><input type="checkbox" name="features" value="other">其他</label>
+      </fieldset>
       <fieldset class="form-row feedback-rating">
-        <legend>頁面評價（必填）</legend>
+        <legend>整體評價（必填）</legend>
         <label class="rating-option">
           <input type="radio" name="rating" value="like" required>
           <span>{% include "partials/icon.html" with name="thumb-up" %}有幫助</span>
@@ -45,5 +59,20 @@
       <button id="feedback-submit" class="btn btn-primary" type="submit">{% include "partials/icon.html" with name="send" %}送出回饋</button>
       <p id="feedback-message" class="feedback-message" role="status" aria-live="polite"></p>
     </form>
+
+    <!-- 送出成功後顯示的回饋紀錄（feedback.js 填入）：可直接截圖作為作業二互訪佐證 -->
+    <section id="feedback-receipt" class="feedback-receipt" hidden aria-labelledby="receipt-title" tabindex="-1">
+      <h3 id="receipt-title">{% include "partials/icon.html" with name="check" %}回饋已送出｜互訪紀錄</h3>
+      <dl>
+        <div><dt>互訪網站</dt><dd>第 1 組　雲林偉文文教網站改版</dd></div>
+        <div><dt>回饋編號</dt><dd data-receipt="id"></dd></div>
+        <div><dt>送出時間</dt><dd data-receipt="created_at"></dd></div>
+        <div><dt>操作者</dt><dd data-receipt="who"></dd></div>
+        <div><dt>操作的功能</dt><dd data-receipt="features"></dd></div>
+        <div><dt>評價</dt><dd data-receipt="rating"></dd></div>
+        <div><dt>回饋意見</dt><dd data-receipt="comment"></dd></div>
+      </dl>
+      <p class="muted small">可以直接截圖這個區塊，作為互訪與回饋紀錄的佐證。</p>
+    </section>
   </div>
 </section>

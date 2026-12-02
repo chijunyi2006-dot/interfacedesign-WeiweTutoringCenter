@@ -18,7 +18,7 @@ from django.utils.dateparse import parse_datetime
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
 
-from .models import Feedback, UIEvent
+from .models import FEEDBACK_FEATURE_LABELS, Feedback, UIEvent
 from .stats import PERIODS, build_stats, filter_events, page_label
 
 REQUIRED_EVENT_FIELDS = ["event_id", "session_id", "seq", "event_type", "page_id", "occurred_at"]
@@ -162,6 +162,14 @@ def receive_feedback(request):
     if isinstance(group_no, bool) or not isinstance(group_no, int) or not 1 <= group_no <= MAX_GROUP_NO:
         return _error(f"請填寫組別（1～{MAX_GROUP_NO} 的數字）")
 
+    # 本次操作的功能：至少勾一個，只收 FEEDBACK_FEATURES 裡的代碼（重複的只算一次、依清單順序存）
+    features = payload.get("features")
+    if not isinstance(features, list) or not features:
+        return _error("請至少勾選一個本次操作的功能")
+    if any(not isinstance(key, str) or key not in FEEDBACK_FEATURE_LABELS for key in features):
+        return _error("操作的功能選項不正確")
+    features = [key for key in FEEDBACK_FEATURE_LABELS if key in set(features)]
+
     if not isinstance(page_id, str) or page_id not in FEEDBACK_PAGES:  # 先確認是字串：陣列放進 set 比對會丟 TypeError
         return _error("頁面識別碼錯誤")
     if rating not in ("like", "dislike"):
@@ -176,24 +184,54 @@ def receive_feedback(request):
 
     user = request.user if request.user.is_authenticated else None
     record = Feedback.objects.create(user=user, student_id=student_id, name=name, group_no=group_no,
-                                     page_id=page_id, rating=rating, comment=comment)
-    return JsonResponse({"success": True, "message": "感謝你的回饋，意見已儲存！", "id": record.id})
+                                     page_id=page_id, rating=rating, comment=comment, features=features)
+    # 回傳收據需要的資料：前端顯示成可截圖的「回饋紀錄」，作為互訪佐證
+    return JsonResponse({
+        "success": True, "message": "感謝你的回饋，意見已儲存！", "id": record.id,
+        "created_at": timezone.localtime(record.created_at).strftime("%Y-%m-%d %H:%M"),
+        "features": [FEEDBACK_FEATURE_LABELS[key] for key in features],
+    })
 
 
 # =========================================================
 # 統計頁（只有管理員能看）：GET /stats/、/stats/feedback.csv、/stats/events.csv
 # =========================================================
 
-def _period(request):
+def _filters(request):
+    """網址參數：period（全部／互訪期間／最近 N 天）或 start、end（YYYY-MM-DD，含當天）。"""
+    from datetime import date
+
+    def parse(name):
+        try:
+            return date.fromisoformat(request.GET.get(name, ""))
+        except ValueError:
+            return None
+
     period = request.GET.get("period", "all")
-    return period if period in dict(PERIODS) else "all"
+    if period not in dict(PERIODS):
+        period = "all"
+    start, end = parse("start"), parse("end")
+    if start and end and start > end:
+        start, end = end, start
+    if start or end:
+        period = "custom"
+    return period, start, end
+
+
+def _query(period, start, end):
+    """下載 CSV 的連結要帶著同樣的篩選條件"""
+    if period == "custom":
+        parts = [f"start={start.isoformat()}" if start else "", f"end={end.isoformat()}" if end else ""]
+        return "&".join(p for p in parts if p)
+    return f"period={period}"
 
 
 @staff_member_required
 def stats_dashboard(request):
-    period = _period(request)
-    context = build_stats(period)
-    context.update(period=period, periods=PERIODS, generated_at=timezone.localtime())
+    period, start, end = _filters(request)
+    context = build_stats(period, start, end)
+    context.update(period=period, periods=PERIODS, start=start, end=end, query=_query(period, start, end),
+                   generated_at=timezone.localtime())
     return render(request, "stats.html", context)
 
 
@@ -206,7 +244,7 @@ def _csv_response(filename, header, rows):
     writer = csv.writer(_Echo())
 
     def generate():
-        yield "﻿"                      # BOM：讓 Excel 正確顯示中文
+        yield "\ufeff"                      # BOM：讓 Excel 正確顯示中文
         yield writer.writerow(header)
         for row in rows:
             yield writer.writerow(row)
@@ -222,20 +260,57 @@ def _local(dt):
 
 @staff_member_required
 def stats_feedback_csv(request):
-    _, feedback = filter_events(_period(request))
+    _, feedback = filter_events(*_filters(request))
     rows = (
-        (f.id, f.group_no or "", f.student_id, f.name, page_label(f.page_id), f.get_rating_display(), f.comment, _local(f.created_at))
+        (f.id, f.group_no or "", f.student_id, f.name, f.features_label, page_label(f.page_id),
+         f.get_rating_display(), f.comment, _local(f.created_at))
         for f in feedback.order_by("id").iterator()
     )
-    return _csv_response("feedback.csv", ["編號", "組別", "學號", "姓名", "頁面", "評價", "意見", "送出時間"], rows)
+    return _csv_response("feedback.csv", ["編號", "組別", "學號", "姓名", "操作的功能", "頁面", "評價", "意見", "送出時間"], rows)
 
 
 @staff_member_required
 def stats_events_csv(request):
-    events, _ = filter_events(_period(request))
+    events, _ = filter_events(*_filters(request))
     rows = (
         (e.id, e.session_id, e.seq, e.event_type, e.page_id, e.target_id, _local(e.occurred_at),
          json.dumps(e.data, ensure_ascii=False), e.ui_version, e.test_phase)
         for e in events.order_by("id").iterator()
     )
     return _csv_response("events.csv", ["編號", "訪客(session)", "順序", "事件種類", "頁面", "元件", "發生時間", "附加資料", "介面版本", "測試階段"], rows)
+
+
+@staff_member_required
+def stats_summary_csv(request):
+    """統計摘要：簡報要的四項統計＋每日趨勢，一份 CSV 分段列出，可直接貼到 Excel／PPT 做圖。"""
+    stats = build_stats(*_filters(request))
+
+    def rows():
+        yield ["【1. 各頁面操作次數與 3. 各頁面平均停留時間】"]
+        yield ["頁面", "瀏覽次數", "訪客數", "操作次數", "總停留秒數", "平均每次停留秒數"]
+        for r in stats["pages"]:
+            yield [r["label"], r["views"], r["visitors"], r["ops"], round(r["total_ms"] / 1000, 1), r["avg_seconds"]]
+        yield []
+        yield ["【2. 各功能使用次數】"]
+        yield ["名次", "功能", "種類", "最常在哪頁使用", "使用次數", "使用訪客數"]
+        for i, r in enumerate(stats["features"], 1):
+            yield [i, r["label"], r["event_label"], r["main_page"], r["count"], r["visitors"]]
+        yield []
+        yield ["【4. 使用者回饋統計】"]
+        fs = stats["feedback_summary"]
+        yield ["回饋數", "有幫助", "沒幫助", "有幫助比例(%)", "填寫人數", "組數"]
+        yield [fs["total"], fs["like"], fs["dislike"], fs["like_rate"], fs["students"], fs["groups"]]
+        yield ["操作的功能", "有幫助", "沒幫助", "合計", "有幫助比例(%)"]
+        for r in stats["feedback_features"]:
+            yield [r["label"], r["like"], r["dislike"], r["total"], r["like_rate"]]
+        yield ["組別", "回饋數", "填寫人數"]
+        for r in stats["groups"]:
+            yield [r["group"], r["count"], r["students"]]
+        yield []
+        yield ["【每日趨勢】"]
+        yield ["日期", "操作次數", "頁面瀏覽", "訪客數", "回饋數"]
+        for r in stats["daily"]:
+            yield [r["date"].isoformat(), r["ops"], r["views"], r["visitors"], r["feedback"]]
+
+    generator = rows()
+    return _csv_response("summary.csv", next(generator), generator)

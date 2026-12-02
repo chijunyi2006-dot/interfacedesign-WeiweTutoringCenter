@@ -9,4 +9,5 @@ urlpatterns = [
     path("stats/", views.stats_dashboard, name="stats_dashboard"),
     path("stats/feedback.csv", views.stats_feedback_csv, name="stats_feedback_csv"),
     path("stats/events.csv", views.stats_events_csv, name="stats_events_csv"),
+    path("stats/summary.csv", views.stats_summary_csv, name="stats_summary_csv"),
 ]

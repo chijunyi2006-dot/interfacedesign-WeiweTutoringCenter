@@ -658,7 +658,7 @@ body.has-compare .site-footer { padding-bottom: 90px; }
 .stats-chart { position: relative; margin: 8px 0 16px; }
 .stats-scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; }
 .stats-table { width: 100%; border-collapse: collapse; font-size: .9rem; }
-.stats-card > .stats-table, .stats-grid .stats-table { border: 1px solid var(--line); border-radius: 10px; }
+.stats-card .stats-scroll + .stats-scroll, .stats-card .stats-chart + .stats-scroll { margin-top: 0; }
 .stats-table th, .stats-table td { padding: 8px 10px; border-bottom: 1px solid #eceef3; text-align: left; vertical-align: top; }
 .stats-table thead th { background: #f3f4f8; color: #444; font-weight: 600; white-space: nowrap; }
 .stats-table tbody th { font-weight: 600; }
@@ -745,3 +745,35 @@ body.has-compare .site-footer { padding-bottom: 90px; }
 .faq-more p { margin: 0 0 14px; }
 .faq-more-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
 #feedback { scroll-margin-top: 80px; }
+
+/* ===== 意見回饋：本次操作的功能、回饋紀錄（收據） ===== */
+.feedback-features { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; }
+.feedback-features legend { flex-basis: 100%; margin-bottom: 4px; font-weight: 600; }
+.feedback-features label {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 999px; background: #fff; font-size: .92rem;
+}
+.feedback-features label:has(input:checked) { border-color: var(--navy); background: #eef0f8; color: var(--navy); font-weight: 600; }
+.feedback-features input { accent-color: var(--navy); margin: 0; }
+.feedback-receipt {
+  max-width: 640px; margin-top: 18px; padding: 18px 20px; background: #fff;
+  border: 2px solid var(--navy); border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.feedback-receipt:focus { outline: none; }
+.feedback-receipt h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: var(--navy); font-size: 1.05rem; }
+.feedback-receipt dl { margin: 0; display: grid; gap: 6px; }
+.feedback-receipt dl > div { display: grid; grid-template-columns: 6.5em 1fr; gap: 8px; }
+.feedback-receipt dt { color: var(--muted); }
+.feedback-receipt dd { margin: 0; font-weight: 600; white-space: pre-wrap; word-break: break-word; }
+.feedback-receipt p { margin: 12px 0 0; }
+/* 統計頁：簡報四項的編號、日期範圍、圖表下載按鈕 */
+.stats-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.stats-no { display: inline-grid; place-items: center; width: 1.6em; height: 1.6em; margin-right: 8px; border-radius: 50%; background: var(--navy); color: #fff; font-size: .85rem; vertical-align: 2px; }
+.stats-range { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.stats-range label { display: inline-flex; align-items: center; gap: 6px; font-size: .9rem; }
+.stats-range input { padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; font: inherit; background: #fff; }
+.stats-downloads { align-items: center; }
+.stats-note { margin: -8px 0 0; }
+.stats-tiles-sm { margin: 12px 0 4px; }
+.stats-tiles-sm .stats-tile b { font-size: 1.3rem; }
+.stats-card .stats-scroll { margin-bottom: 8px; }

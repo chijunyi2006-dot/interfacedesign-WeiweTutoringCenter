@@ -10,15 +10,20 @@
 停留時間：每一段可見時間最多算 30 分鐘，避免分頁開著不管把平均值拉得很誇張。
 """
 from collections import Counter, defaultdict
-from datetime import timedelta
+from datetime import date, datetime, time, timedelta
 
 from django.db.models import Count
 from django.utils import timezone
 
-from .models import Feedback, UIEvent
+from .models import FEEDBACK_FEATURE_LABELS, FEEDBACK_FEATURES, Feedback, UIEvent
 
 MAX_SEGMENT_MS = 30 * 60 * 1000   # 單段停留時間上限：30 分鐘
-PERIODS = [("all", "全部"), ("1", "最近 24 小時"), ("7", "最近 7 天"), ("30", "最近 30 天")]
+# 作業二「各組網站互訪」期間（簡報第 2 頁：11/23～12/4），統計頁有一個按鈕可直接只看這段
+VISIT_START = date(2026, 11, 23)
+VISIT_END = date(2026, 12, 4)
+PERIODS = [("all", "全部"), ("visit", "互訪期間（11/23～12/4）"), ("1", "最近 24 小時"), ("7", "最近 7 天"),
+           ("30", "最近 30 天")]
+RECENT_EVENTS = 30   # 「最新操作紀錄（從資料庫讀回）」顯示筆數
 NON_FEATURE_EVENTS = ("page_view", "page_duration")
 
 PAGE_LABELS = {
@@ -119,21 +124,36 @@ def _visible_ms(data):
     return min(value, MAX_SEGMENT_MS)
 
 
-def filter_events(period):
+def _day_start(day):
+    """當地（Asia/Taipei）某一天 00:00 的時間。"""
+    return timezone.make_aware(datetime.combine(day, time.min))
+
+
+def filter_events(period, start=None, end=None):
+    """依期間篩選。start／end 是日期（含當天），有給就以它為準；否則用 period。"""
     events = UIEvent.objects.all()
     feedback = Feedback.objects.all()
-    if period in ("1", "7", "30"):
+    if period == "visit" and not (start or end):
+        start, end = VISIT_START, VISIT_END
+    if start or end:
+        if start:
+            events = events.filter(occurred_at__gte=_day_start(start))
+            feedback = feedback.filter(created_at__gte=_day_start(start))
+        if end:
+            events = events.filter(occurred_at__lt=_day_start(end + timedelta(days=1)))
+            feedback = feedback.filter(created_at__lt=_day_start(end + timedelta(days=1)))
+    elif period in ("1", "7", "30"):
         since = timezone.now() - timedelta(days=int(period))
         events = events.filter(occurred_at__gte=since)
         feedback = feedback.filter(created_at__gte=since)
     return events, feedback
 
 
-def build_stats(period="all"):
-    events, feedback = filter_events(period)
+def build_stats(period="all", start=None, end=None):
+    events, feedback = filter_events(period, start, end)
 
     # ---------- 各頁面：瀏覽、訪客、停留 ----------
-    pages = defaultdict(lambda: {"views": 0, "visitors": 0, "total_ms": 0, "segments": 0})
+    pages = defaultdict(lambda: {"views": 0, "visitors": 0, "total_ms": 0, "segments": 0, "ops": 0})
     for row in events.filter(event_type="page_view").values("page_id").annotate(
             views=Count("id"), visitors=Count("session_id", distinct=True)):
         pages[row["page_id"]].update(views=row["views"], visitors=row["visitors"])
@@ -142,17 +162,6 @@ def build_stats(period="all"):
         if ms:
             pages[page_id]["total_ms"] += ms
             pages[page_id]["segments"] += 1
-
-    page_rows = []
-    for page_id, p in pages.items():
-        avg_ms = p["total_ms"] / p["views"] if p["views"] else 0
-        page_rows.append({
-            "page_id": page_id, "label": page_label(page_id), "views": p["views"], "visitors": p["visitors"],
-            "total_ms": p["total_ms"], "total_text": format_duration(p["total_ms"]),
-            "avg_ms": avg_ms, "avg_text": format_duration(avg_ms) if p["views"] else "—",
-            "avg_seconds": _seconds(avg_ms),
-        })
-    page_rows.sort(key=lambda r: (-r["total_ms"], -r["views"]))
 
     # ---------- 功能使用排行 ----------
     feature_qs = events.exclude(event_type__in=NON_FEATURE_EVENTS)
@@ -169,6 +178,7 @@ def build_stats(period="all"):
         counts[key] += 1
         sessions[key].add(session_id)
         where[key][page_id] += 1
+        pages[page_id]["ops"] += 1          # 各頁面操作次數（簡報統計方向 1）
 
     feature_rows = []
     for (event_type, target_id, dialog), count in counts.most_common():
@@ -179,6 +189,18 @@ def build_stats(period="all"):
             "count": count, "visitors": len(sessions[(event_type, target_id, dialog)]),
             "main_page": page_label(main_page),
         })
+
+    page_rows = []
+    for page_id, p in pages.items():
+        avg_ms = p["total_ms"] / p["views"] if p["views"] else 0
+        page_rows.append({
+            "page_id": page_id, "label": page_label(page_id), "views": p["views"], "visitors": p["visitors"],
+            "total_ms": p["total_ms"], "total_text": format_duration(p["total_ms"]),
+            "avg_ms": avg_ms, "avg_text": format_duration(avg_ms) if p["views"] else "—",
+            "avg_seconds": _seconds(avg_ms), "ops": p["ops"],
+        })
+    page_rows.sort(key=lambda r: (-r["total_ms"], -r["views"]))
+
 
     type_rows = [
         {"event_type": r["event_type"], "label": EVENT_LABELS.get(r["event_type"], r["event_type"]), "count": r["count"]}
@@ -230,11 +252,70 @@ def build_stats(period="all"):
             count=Count("id"), students=Count("student_id", distinct=True)).order_by("group_no")
     ]
 
+    # 依「本次操作的功能」統計回饋（一則回饋可勾多個功能，所以加總會大於回饋數）
+    feature_feedback = {key: {"like": 0, "dislike": 0} for key, _ in FEEDBACK_FEATURES}
+    rating_totals = Counter()
+    for features, rating in feedback.values_list("features", "rating").iterator():
+        rating_totals[rating] += 1
+        for key in features or []:
+            if key in feature_feedback and rating in ("like", "dislike"):
+                feature_feedback[key][rating] += 1
+    feedback_feature_rows = []
+    for key, c in feature_feedback.items():
+        total = c["like"] + c["dislike"]
+        if total:
+            feedback_feature_rows.append({"label": FEEDBACK_FEATURE_LABELS[key], "like": c["like"], "dislike": c["dislike"],
+                                          "total": total, "like_rate": round(c["like"] * 100 / total)})
+    feedback_feature_rows.sort(key=lambda r: -r["total"])
+    feedback_total = rating_totals["like"] + rating_totals["dislike"]
+    feedback_summary = {
+        "like": rating_totals["like"], "dislike": rating_totals["dislike"], "total": feedback_total,
+        "like_rate": round(rating_totals["like"] * 100 / feedback_total) if feedback_total else 0,
+        "students": feedback.exclude(student_id="").values("student_id").distinct().count(),
+        "groups": feedback.exclude(group_no=None).values("group_no").distinct().count(),
+    }
+
     recent_feedback = list(feedback.order_by("-id")[:30])
     for item in recent_feedback:
         item.page_label = page_label(item.page_id)
 
+    # ---------- 每日趨勢（折線圖）：依台灣時間的日期分組 ----------
+    days = defaultdict(lambda: {"ops": 0, "views": 0, "sessions": set()})
+    for occurred_at, event_type, session_id in events.values_list("occurred_at", "event_type", "session_id").iterator():
+        day = timezone.localtime(occurred_at).date()
+        if event_type == "page_view":
+            days[day]["views"] += 1
+        elif event_type != "page_duration":
+            days[day]["ops"] += 1
+        days[day]["sessions"].add(session_id)
+    feedback_days = Counter(timezone.localtime(t).date() for t in feedback.values_list("created_at", flat=True))
+    all_days = sorted(set(days) | set(feedback_days))
+    if all_days:   # 補齊中間沒有資料的日期，折線圖才不會跳過
+        span = (all_days[-1] - all_days[0]).days
+        all_days = [all_days[0] + timedelta(days=i) for i in range(span + 1)] if span <= 120 else all_days
+    daily_rows = [{
+        "date": day, "label": f"{day.month}/{day.day}", "ops": days[day]["ops"] if day in days else 0,
+        "views": days[day]["views"] if day in days else 0,
+        "visitors": len(days[day]["sessions"]) if day in days else 0, "feedback": feedback_days.get(day, 0),
+    } for day in all_days]
+
+    # ---------- 最新操作紀錄（直接從資料庫讀回，證明點擊與停留都有存進 Neon） ----------
+    recent_events = []
+    for e in events.order_by("-id")[:RECENT_EVENTS]:
+        data = e.data or {}
+        if e.event_type == "page_duration":
+            detail = "前景停留 " + format_duration(_visible_ms(data) or 0)
+        elif e.event_type == "page_view":
+            detail = "進入頁面"
+        else:
+            detail = target_label(e.event_type, e.target_id, data.get("dialog", "") if isinstance(data.get("dialog"), str) else "")
+        recent_events.append({
+            "id": e.id, "time": e.occurred_at, "session": e.session_id[-6:], "seq": e.seq,
+            "type": EVENT_LABELS.get(e.event_type, e.event_type), "page": page_label(e.page_id), "detail": detail,
+        })
+
     total_ms = sum(r["total_ms"] for r in page_rows)
+    ops_rows = sorted((r for r in page_rows if r["ops"]), key=lambda r: -r["ops"])
     return {
         "summary": {
             "events": events.count(),
@@ -254,8 +335,18 @@ def build_stats(period="all"):
         "feedback_pages": feedback_page_rows,
         "groups": group_rows,
         "recent_feedback": recent_feedback,
+        "feedback_summary": feedback_summary,
+        "feedback_features": feedback_feature_rows,
+        "daily": daily_rows,
+        "recent_events": recent_events,
         "charts": {
-            "pages": {"labels": [r["label"] for r in page_rows], "values": [r["avg_seconds"] for r in page_rows]},
+            # 簡報統計方向：1 各頁面操作次數、2 各功能使用次數、3 各頁面平均停留時間、4 使用者回饋統計；另加每日趨勢折線圖
+            "page_ops": {"labels": [r["label"] for r in ops_rows], "values": [r["ops"] for r in ops_rows]},
             "features": {"labels": [r["label"] for r in feature_rows[:10]], "values": [r["count"] for r in feature_rows[:10]]},
+            "pages": {"labels": [r["label"] for r in page_rows if r["views"]],
+                      "values": [r["avg_seconds"] for r in page_rows if r["views"]]},
+            "feedback_features": {"labels": [r["label"] for r in feedback_feature_rows],
+                                  "values": [r["total"] for r in feedback_feature_rows]},
+            "daily": {"labels": [r["label"] for r in daily_rows], "values": [r["ops"] for r in daily_rows]},
         },
     }
