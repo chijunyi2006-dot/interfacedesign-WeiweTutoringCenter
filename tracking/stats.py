@@ -25,7 +25,7 @@ PAGE_LABELS = {
     "home": "首頁", "courses": "升學方案總覽", "courses_detail": "課程詳情", "teachers": "師資介紹",
     "rankings": "榜單榮譽", "contact": "聯絡我們", "member": "雲端學習（會員）", "login": "會員登入",
     "ranking": "榜單榮譽", "register": "註冊會員", "account": "帳號設定", "account_history": "歷史紀錄",
-    "account_close": "註銷帳號", "account_forgot": "忘記密碼", "account_detail": "會員帳號頁（舊）",
+    "account_close": "註銷帳號", "account_forgot": "忘記密碼", "faq": "常見問題", "account_detail": "會員帳號頁（舊）",
 }
 EVENT_LABELS = {
     "page_view": "進入頁面", "page_duration": "停留時間", "nav_click": "點連結", "button_click": "按按鈕",
@@ -38,9 +38,19 @@ TARGET_LABELS = {
     "menu_toggle": "手機版選單", "export_json": "匯出操作紀錄", "button": "其他按鈕", "feedback-submit": "送出回饋按鈕（按下次數，含沒填完的）",
     "feedback-form": "意見回饋（成功送出）", "inquiryDemoForm": "Email 驗證練習表單", "registerForm": "註冊表單", "closeAccountForm": "註銷帳號表單",
     "profileForm": "帳號設定：基本資料", "passwordForm": "帳號設定：更改密碼", "forgotForm": "忘記密碼申請表單", "form": "表單（聯絡我們／登入等）",
-    "courseKeyword": "課程搜尋框", "teacherKeyword": "師資搜尋框", "rankKeyword": "榜單搜尋框", "syllabusKeyword": "課綱重點搜尋框",
+    "courseKeyword": "課程搜尋框", "teacherKeyword": "師資搜尋框", "rankKeyword": "榜單搜尋框", "syllabusKeyword": "課綱重點搜尋框", "faqKeyword": "常見問題搜尋框",
     "keyword": "搜尋框", "filter_category": "類別篩選", "filter_department": "科系篩選", "filter_mode": "上課方式篩選",
     "filter_year": "年度篩選", "rank_chart_type": "榜單圖表形式", "page": "頁面",
+}
+FAQ_LABELS = {   # templates/faq.html 每一題的 id → 統計頁顯示的短名稱
+    "q-feedback": "回饋表單在哪填", "q-feedback-fields": "回饋要填哪些資料", "q-student-id": "學號格式不符",
+    "q-feedback-again": "要不要重填學號姓名", "q-feedback-history": "看自己送過的回饋", "q-feedback-failed": "回饋送出失敗",
+    "q-register": "怎麼註冊", "q-forgot": "忘記密碼", "q-login-failed": "帳號或密碼錯誤", "q-change-name": "更改名稱或密碼",
+    "q-history": "歷史紀錄記什麼", "q-close-account": "怎麼註銷帳號", "q-closed-login": "已註銷能否恢復",
+    "q-find-course": "怎麼找課程", "q-favorite": "收藏在哪看", "q-download": "下載試題要登入", "q-compare": "怎麼比較老師",
+    "q-video": "課程影片在哪看", "q-trial": "可以試聽嗎", "q-contact": "怎麼報名或詢問", "q-reply": "諮詢多久回覆",
+    "q-mix-mode": "上課方式能混搭嗎", "q-installment": "學費可以分期嗎", "q-tracking": "網站會記錄操作嗎",
+    "q-not-working": "按鈕沒反應", "q-mobile": "手機可以用嗎",
 }
 DIALOG_LABELS = {"lineDialog": "LINE 諮詢", "loginDialog": "需要登入", "forgotDialog": "忘記密碼", "compareDialog": "方案比較"}
 FILTER_LABELS = {"category": "類別", "department": "科系", "mode": "上課方式", "year": "年度", "chart_type": "圖表形式"}
@@ -75,6 +85,8 @@ def target_label(event_type, target_id, dialog=""):
         if dialog.startswith("teacher-"):
             return "開啟對話框：老師介紹"
         return "開啟對話框：" + DIALOG_LABELS.get(dialog, dialog)
+    if target_id.startswith("faq_"):
+        return "常見問題：" + FAQ_LABELS.get(target_id[4:], target_id[4:])
     if target_id in TARGET_LABELS:
         return TARGET_LABELS[target_id]
     if target_id.startswith("nav_"):

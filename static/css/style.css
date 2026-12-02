@@ -126,8 +126,10 @@ img, iframe { max-width: 100%; }
 .menu-group { padding: 4px 0; border-bottom: 1px dashed var(--line); }
 .menu-toggle, .nav-close { display: none; }
 
-/* ---------- ③ 手機版：漢堡選單＋左側抽屜（對應 Figma 手機版分鏡） ---------- */
-@media (max-width: 760px) {
+/* ---------- ③ 手機／平板：漢堡選單＋左側抽屜（對應 Figma 手機版分鏡） ----------
+   導覽列項目變多（註冊、常見問題）後，寬度不到約 1120px 就會換行或超出畫面，
+   所以選單改在 1180px 以下就收進漢堡選單；其他版面仍以 760px 為手機斷點。 */
+@media (max-width: 1180px) {
   .header-inner { min-height: 60px; justify-content: space-between; }
   .brand-mark { width: 40px; height: 40px; font-size: .7rem; }
   .brand-name { font-size: 1.1rem; }
@@ -719,3 +721,27 @@ body.has-compare .site-footer { padding-bottom: 90px; }
 .bar-title.bar-link { padding: 0; }
 .bar-title.bar-link a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 18px; color: inherit; text-decoration: none; border-radius: inherit; }
 .bar-title.bar-link a:hover { filter: brightness(1.15); }
+
+/* ===== 常見問題頁（templates/faq.html） ===== */
+.faq-page { max-width: 860px; }
+.faq-search { margin: 16px 0 8px; }
+.faq-search input {
+  width: 100%; padding: 12px 16px; border: 1px solid var(--line); border-radius: 999px; font: inherit; background: #fff;
+}
+.faq-search p { margin: 6px 4px 0; min-height: 1.2em; }
+.faq-topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.faq-topics a { padding: 6px 14px; border: 1px solid var(--navy-line); border-radius: 999px; color: var(--navy); font-weight: 600; font-size: .9rem; text-decoration: none; background: #fff; }
+.faq-topics a:hover { background: #eef0f8; }
+.faq-group { scroll-margin-top: 90px; }
+.faq-item { scroll-margin-top: 90px; }
+.faq-item summary:hover { color: var(--navy); }
+.faq-answer { padding: 0 18px 16px; color: #444; display: grid; gap: 8px; }
+.faq-answer p { margin: 0; padding: 0; }
+.faq-answer ul { margin: 0; padding-left: 1.3em; display: grid; gap: 4px; }
+.faq-answer a:not(.btn) { color: var(--navy); font-weight: 600; }
+.faq-empty { background: #fff; border: 1px dashed var(--line); border-radius: 12px; padding: 16px; text-align: center; color: var(--muted); }
+.faq-more { margin-top: 28px; padding: 22px; border-radius: var(--radius); background: #eef0f8; text-align: center; }
+.faq-more h2 { margin: 0 0 4px; font-size: 1.15rem; color: var(--navy); }
+.faq-more p { margin: 0 0 14px; }
+.faq-more-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+#feedback { scroll-margin-top: 80px; }

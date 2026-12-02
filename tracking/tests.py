@@ -239,3 +239,27 @@ class StatsTests(TestCase):
         response = self.client.get("/stats/")
         self.assertEqual(response.status_code, 200)
         self.assertIn("這段期間還沒有資料", response.content.decode())
+
+
+@override_settings(STORAGES={
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+})
+class FaqPageTests(TestCase):
+    def test_faq_page_and_first_question(self):
+        import re
+        html = self.client.get("/faq/").content.decode()
+        questions = re.findall(r"<summary>(.*?)</summary>", html)
+        self.assertGreaterEqual(len(questions), 20)
+        self.assertIn("回饋", questions[0])                  # 第一題：意見回饋在哪裡填
+        self.assertIn("首頁最下方", html)
+        self.assertIn('href="/#feedback"', html)
+
+    def test_nav_has_faq_and_home_has_feedback_anchor(self):
+        home = self.client.get("/").content.decode()
+        self.assertIn('href="/faq/"', home)
+        self.assertIn('id="feedback"', home)
+
+    def test_faq_labels_in_stats(self):
+        from .stats import target_label
+        self.assertEqual(target_label("button_click", "faq_q-feedback"), "常見問題：回饋表單在哪填")

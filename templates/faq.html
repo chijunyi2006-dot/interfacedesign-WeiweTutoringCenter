@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+
+{% block title %}常見問題{% endblock %}
+
+{% block content %}
+<!--
+  常見問題（/faq/，myproject_core/urls.py 直接用 TemplateView 顯示這頁）。
+  第一題固定是「意見回饋在哪裡填」。每題有 id，可用 /faq/#q-feedback 這種網址直接打開該題。
+  上方搜尋框由 static/js/script.js 的「常見問題搜尋」處理（只在畫面上篩選，不送出）。
+-->
+<div class="container page faq-page">
+  <h1 class="page-title">常見問題</h1>
+  <p class="muted">使用網站時可能遇到的問題都整理在這裡，點問題就會展開答案。</p>
+
+  <div class="faq-search">
+    <label class="sr-only" for="faqKeyword">搜尋常見問題</label>
+    <input id="faqKeyword" type="search" placeholder="輸入關鍵字，例如：學號、密碼、收藏" autocomplete="off">
+    <p class="muted small" data-faq-count role="status"></p>
+  </div>
+
+  <nav class="faq-topics" aria-label="問題分類">
+    <a href="#topic-feedback">意見回饋</a>
+    <a href="#topic-account">帳號與登入</a>
+    <a href="#topic-course">課程與學習</a>
+    <a href="#topic-contact">報名與諮詢</a>
+    <a href="#topic-site">網站使用與隱私</a>
+  </nav>
+
+  <!-- ===== 意見回饋（第一題固定：回饋表單在哪裡填） ===== -->
+  <section class="faq faq-group" id="topic-feedback" aria-labelledby="topic-feedback-title">
+    <h2 class="bar-title" id="topic-feedback-title">{% include "partials/icon.html" with name="thumb-up" %}意見回饋</h2>
+    <details class="faq-item" id="q-feedback">
+      <summary>想給網站意見回饋，要去哪裡填？</summary>
+      <div class="faq-answer">
+        <p>意見回饋表單在<b>首頁最下方</b>的「網站意見回饋」區塊。填好學號、姓名、組別，選擇「有幫助／沒幫助」並寫下意見就可以送出。</p>
+        <p><a class="btn btn-primary btn-sm" href="{% url 'home' %}#feedback">前往首頁填寫回饋{% include "partials/icon.html" with name="arrow-right" %}</a></p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-feedback-fields">
+      <summary>送出回饋需要填哪些資料？</summary>
+      <div class="faq-answer">
+        <p>學號、姓名、組別、評價（有幫助／沒幫助）與意見內容，全部都是必填。</p>
+        <ul>
+          <li><b>學號</b>：9 碼，第一碼是英文字母，例如 B11317000（大小寫都可以）。</li>
+          <li><b>姓名</b>：最多 30 字。</li>
+          <li><b>組別</b>：填數字 1～99，例如第 1 組就填 1。</li>
+          <li><b>意見</b>：最多 2000 字，請不要寫密碼、電話等個人資料。</li>
+        </ul>
+      </div>
+    </details>
+    <details class="faq-item" id="q-student-id">
+      <summary>為什麼一直顯示「學號格式不符」？</summary>
+      <div class="faq-answer">
+        <p>學號必須剛好 9 碼，而且第一碼要是英文字母（例如 B11317000）。常見原因：少打或多打一碼、第一碼打成數字、中間有空白或「-」、用了全形數字。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-feedback-again">
+      <summary>送出後還要再填一次學號、姓名嗎？</summary>
+      <div class="faq-answer">
+        <p>不用。送出成功後只會清空評價與意見，學號、姓名、組別會保留，下次回饋直接寫意見就好（重新整理頁面後才需要重填）。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-feedback-history">
+      <summary>可以看到自己送過的回饋嗎？</summary>
+      <div class="faq-answer">
+        <p>可以。<b>登入後</b>送出的回饋，會出現在「雲端學習 → 帳號設定 → 歷史紀錄」的「我的意見回饋」。未登入時送出的回饋不會連到帳號，所以看不到。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-feedback-failed">
+      <summary>按「送出回饋」後顯示失敗怎麼辦？</summary>
+      <div class="faq-answer">
+        <p>先確認每一欄都填好、學號格式正確。如果顯示網路或伺服器錯誤，你填的內容會保留在畫面上，重新整理頁面前可以複製起來，稍後再送一次。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===== 帳號與登入 ===== -->
+  <section class="faq faq-group" id="topic-account" aria-labelledby="topic-account-title">
+    <h2 class="bar-title" id="topic-account-title">{% include "partials/icon.html" with name="user" %}帳號與登入</h2>
+    <details class="faq-item" id="q-register">
+      <summary>怎麼註冊帳號？有什麼規則？</summary>
+      <div class="faq-answer">
+        <p>點右上角「註冊」，填帳戶名與密碼即可，註冊完會自動登入。</p>
+        <ul>
+          <li><b>帳戶名</b>：只能用英文字母與數字，至少 2 碼（不能有中文、空白、底線或符號），也不能和別人重複。</li>
+          <li><b>密碼</b>：至少 6 碼。</li>
+        </ul>
+        <p><a href="{% url 'register' %}">前往註冊</a></p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-forgot">
+      <summary>忘記密碼怎麼辦？</summary>
+      <div class="faq-answer">
+        <p>在登入頁點「忘記密碼？」，留下帳戶名和聯絡電話（或 LINE ID）送出申請。櫃台確認身分後會幫你重設密碼並通知你，大約 1 個工作天。也可以直接攜帶學員證到櫃台辦理。</p>
+        <p><a href="{% url 'forgot_password' %}">申請重設密碼</a></p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-login-failed">
+      <summary>登入時顯示「帳號或密碼錯誤」？</summary>
+      <div class="faq-answer">
+        <p>請確認帳戶名與密碼的大小寫、是否開著大寫鎖定（Caps Lock）。如果你曾經在「帳號設定」改過帳戶名，要用<b>新的帳戶名</b>登入。還是不行就使用「忘記密碼」申請重設。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-change-name">
+      <summary>怎麼更改名稱或密碼？</summary>
+      <div class="faq-answer">
+        <p>登入後到「雲端學習」，在最下方「帳號設定」點「更改名稱／密碼」。</p>
+        <ul>
+          <li><b>顯示名稱</b>：會員中心「歡迎回來，○○」顯示的名字，可以用中文。</li>
+          <li><b>帳戶名</b>：登入用的名稱，規則和註冊一樣；改了之後下次要用新的帳戶名登入。</li>
+          <li><b>密碼</b>：要先輸入目前的密碼，新密碼至少 6 碼，改完不會被登出。</li>
+        </ul>
+        <p><a href="{% url 'account_settings' %}">前往帳號設定</a></p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-history">
+      <summary>「歷史紀錄」會記錄什麼？</summary>
+      <div class="faq-answer">
+        <p>只有你自己看得到，包含：最近瀏覽的課程（可以一鍵清除）、最近 20 次登入的時間與裝置類型、登入時送出的意見回饋。如果看到不是你本人的登入紀錄，請立刻更改密碼。</p>
+        <p><a href="{% url 'account_history' %}">查看歷史紀錄</a></p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-close-account">
+      <summary>怎麼註銷帳號？資料會馬上被刪掉嗎？</summary>
+      <div class="faq-answer">
+        <p>在「帳號設定」點「註銷帳號」，輸入密碼並勾選確認即可。註銷後就不能再登入，帳戶名也不能再被註冊；你的資料會先由補習班保留，之後由管理員決定是否刪除。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-closed-login">
+      <summary>登入時顯示「此帳號已註銷」，還能恢復嗎？</summary>
+      <div class="faq-answer">
+        <p>只要管理員還沒刪除，就可以恢復。請到<a href="{% url 'contact' %}">聯絡我們</a>留言或直接聯絡櫃台，說明你的帳戶名。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===== 課程與學習 ===== -->
+  <section class="faq faq-group" id="topic-course" aria-labelledby="topic-course-title">
+    <h2 class="bar-title" id="topic-course-title">{% include "partials/icon.html" with name="book" %}課程與學習</h2>
+    <details class="faq-item" id="q-find-course">
+      <summary>怎麼找到適合我的課程？</summary>
+      <div class="faq-answer">
+        <p>可以從上方「主要課程」選單直接選研究所、轉學考或公職／國營；也可以到<a href="{% url 'course_list' %}">全部課程方案</a>用「類別、科系、上課方式」篩選，或在搜尋框輸入關鍵字。條件太多找不到時，按「清除條件」重新開始。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-favorite">
+      <summary>收藏的課程在哪裡看？</summary>
+      <div class="faq-answer">
+        <p>在課程頁右側按「加入收藏」，之後到「雲端學習」的「我的收藏課程」就看得到；再按一次即可取消收藏。收藏需要先登入。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-download">
+      <summary>為什麼按「下載歷屆試題」會要求登入？</summary>
+      <div class="faq-answer">
+        <p>收藏課程、下載講義與歷屆試題、觀看完整課程影片都是會員專屬功能。登入後回到同一頁再按一次就能下載；還沒有帳號可以先<a href="{% url 'register' %}">註冊</a>。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-compare">
+      <summary>怎麼比較不同老師？</summary>
+      <div class="faq-answer">
+        <p>到「師資介紹」，在想比較的老師卡片上按「＋ 加入比較」，畫面下方會出現比較列，選好後按「開始比較」就能並排看授課科目、評價與上榜人數。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-video">
+      <summary>線上課程影片在哪裡看？</summary>
+      <div class="faq-answer">
+        <p>登入後到「雲端學習」，已選購課程會顯示「繼續觀看」與各章節的播放、講義按鈕。若顯示「課程影片準備中」，代表該單元還在上傳，請稍後再看或聯絡櫃台。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-trial">
+      <summary>可以先試聽再決定要不要報名嗎？</summary>
+      <div class="faq-answer">
+        <p>可以。每位老師都有精選試聽影片，請到「師資介紹」點選老師查看；若想到現場試聽，請在諮詢表單中註明。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===== 報名與諮詢 ===== -->
+  <section class="faq faq-group" id="topic-contact" aria-labelledby="topic-contact-title">
+    <h2 class="bar-title" id="topic-contact-title">{% include "partials/icon.html" with name="chat" %}報名與諮詢</h2>
+    <details class="faq-item" id="q-contact">
+      <summary>想報名或詢問課程，要怎麼聯絡？</summary>
+      <div class="faq-answer">
+        <p>有三種方式：填寫<a href="{% url 'contact' %}">線上諮詢表單</a>、點右下角「LINE 專人諮詢」加入好友，或直接打電話到斗六、虎尾據點（電話在每頁最下方）。在課程頁按「填表詢問此課程」，表單會自動帶入課程名稱。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-reply">
+      <summary>送出諮詢表單後多久會回覆？</summary>
+      <div class="faq-answer">
+        <p>我們會在 1～2 個工作天內用你留的電話與你聯絡。急件建議直接撥打據點電話或使用 LINE。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-mix-mode">
+      <summary>實體、直播、雲端隨選可以混搭嗎？</summary>
+      <div class="faq-answer">
+        <p>可以。多數課程支援實體班搭配雲端隨選補課，詳細方案可在各課程頁的「上課方式與費用方案」查看。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-installment">
+      <summary>學費可以分期嗎？</summary>
+      <div class="faq-answer">
+        <p>提供分期與早鳥優惠，實際方案依課程而定，歡迎透過諮詢表單或 LINE 詢問。</p>
+      </div>
+    </details>
+  </section>
+
+  <!-- ===== 網站使用與隱私 ===== -->
+  <section class="faq faq-group" id="topic-site" aria-labelledby="topic-site-title">
+    <h2 class="bar-title" id="topic-site-title">{% include "partials/icon.html" with name="help" %}網站使用與隱私</h2>
+    <details class="faq-item" id="q-tracking">
+      <summary>網站會記錄我的操作嗎？會記到個人資料嗎？</summary>
+      <div class="faq-answer">
+        <p>會記錄匿名的操作紀錄（例如點了哪些按鈕、在各頁停留多久），用來統計哪些功能最常被使用、改善網站介面。<b>不會</b>記錄搜尋的文字、表單填寫的內容、學號或姓名。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-not-working">
+      <summary>按鈕沒反應或畫面跑版怎麼辦？</summary>
+      <div class="faq-answer">
+        <p>請先重新整理頁面（電腦按 F5，或 Ctrl + F5 強制重新載入），並使用最新版的 Chrome、Edge、Safari 或 Firefox。如果還是有問題，歡迎到<a href="{% url 'home' %}#feedback">首頁意見回饋</a>告訴我們是哪一頁、哪個按鈕。</p>
+      </div>
+    </details>
+    <details class="faq-item" id="q-mobile">
+      <summary>手機可以使用嗎？</summary>
+      <div class="faq-answer">
+        <p>可以。手機版的選單在右上角「☰」，點開就能看到所有功能，包含註冊、登入與常見問題。</p>
+      </div>
+    </details>
+  </section>
+
+  <p class="faq-empty" data-faq-empty hidden>找不到相關的問題。換個關鍵字試試，或到<a href="{% url 'contact' %}">聯絡我們</a>直接詢問。</p>
+
+  <section class="faq-more">
+    <h2>找不到你的問題？</h2>
+    <p class="muted">歡迎留下意見，或直接聯絡我們。</p>
+    <div class="faq-more-actions">
+      <a class="btn btn-primary" href="{% url 'home' %}#feedback">{% include "partials/icon.html" with name="thumb-up" %}到首頁填寫意見回饋</a>
+      <a class="btn btn-outline" href="{% url 'contact' %}">{% include "partials/icon.html" with name="mail" %}聯絡我們</a>
+    </div>
+  </section>
+</div>
+{% endblock %}

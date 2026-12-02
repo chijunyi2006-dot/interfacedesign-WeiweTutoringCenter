@@ -375,3 +375,50 @@ if (demoForm) {
     demoStatus.textContent = "格式正確，已通過前端驗證（本練習不會寄信或儲存）。";
   });
 }
+
+// ---------- 常見問題（/faq/）：搜尋、用網址 #q-xxx 直接打開、記錄哪些問題被打開 ----------
+const faqPage = document.querySelector(".faq-page");
+if (faqPage) {
+  const items = [...faqPage.querySelectorAll(".faq-item")];
+  const groups = [...faqPage.querySelectorAll(".faq-group")];
+  const input = document.querySelector("#faqKeyword");
+  const count = faqPage.querySelector("[data-faq-count]");
+  const empty = faqPage.querySelector("[data-faq-empty]");
+  const topics = faqPage.querySelector(".faq-topics");
+
+  input.addEventListener("input", () => {
+    const keyword = input.value.trim().toLowerCase();
+    let shown = 0;
+    items.forEach(item => {
+      const match = !keyword || item.textContent.toLowerCase().includes(keyword);
+      item.hidden = !match;
+      if (match) shown += 1;
+      if (keyword && match) item.open = true;          // 有關鍵字時直接展開符合的答案
+    });
+    groups.forEach(group => {
+      group.hidden = !group.querySelector(".faq-item:not([hidden])");
+    });
+    topics.hidden = Boolean(keyword);
+    empty.hidden = shown > 0;
+    count.textContent = keyword ? `找到 ${shown} 個相關問題` : "";
+    if (!keyword) items.forEach(item => { item.open = false; });
+  });
+
+  // 網址帶 #q-xxx（例如從其他頁連過來）就展開那一題並捲過去
+  function openFromHash() {
+    const target = location.hash && document.getElementById(location.hash.slice(1));
+    if (target && target.classList.contains("faq-item")) {
+      target.open = true;
+      target.scrollIntoView({ block: "start" });
+    }
+  }
+  window.addEventListener("hashchange", openFromHash);
+  openFromHash();
+
+  // 記錄「哪些問題被打開」（統計頁的功能排行會顯示）：只記使用者自己點開的，搜尋自動展開、收起都不記
+  items.forEach(item => {
+    item.querySelector("summary").addEventListener("click", () => {
+      if (!item.open && window.UITracker) UITracker.track("button_click", "faq_" + item.id);
+    });
+  });
+}

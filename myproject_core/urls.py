@@ -16,6 +16,7 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import include, path
+from django.views.generic import TemplateView
 from django.contrib.auth import views as auth_views
 from school import views  # 從 school app 引入 views
 from accounts.forms import LoginForm
@@ -29,6 +30,7 @@ urlpatterns = [
     path('teachers/', views.teacher_list, name='teacher_list'),
     path('ranking/', views.ranking_list, name='ranking_list'),  # 確保對應樣板中的名稱
     path('contact/', views.contact, name='contact'),
+    path('faq/', TemplateView.as_view(template_name='faq.html'), name='faq'),  # 常見問題（純內容頁）
     path('member/', views.member, name='member'),
 
     # 登入：換成 accounts.forms.LoginForm，已註銷的帳號會顯示「此帳號已註銷」
