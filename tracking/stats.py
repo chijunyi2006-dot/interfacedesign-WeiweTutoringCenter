@@ -24,7 +24,8 @@ NON_FEATURE_EVENTS = ("page_view", "page_duration")
 PAGE_LABELS = {
     "home": "首頁", "courses": "升學方案總覽", "courses_detail": "課程詳情", "teachers": "師資介紹",
     "rankings": "榜單榮譽", "contact": "聯絡我們", "member": "雲端學習（會員）", "login": "會員登入",
-    "ranking": "榜單榮譽", "register": "註冊會員", "account_detail": "註銷帳號",
+    "ranking": "榜單榮譽", "register": "註冊會員", "account": "帳號設定", "account_history": "歷史紀錄",
+    "account_close": "註銷帳號", "account_forgot": "忘記密碼", "account_detail": "會員帳號頁（舊）",
 }
 EVENT_LABELS = {
     "page_view": "進入頁面", "page_duration": "停留時間", "nav_click": "點連結", "button_click": "按按鈕",
@@ -35,7 +36,8 @@ TARGET_LABELS = {
     "nav_brand": "Logo（回首頁）", "open_dialog": "開啟對話框", "share": "分享", "compare_toggle": "加入／移除比較",
     "compare_open": "開啟方案比較", "filter_reset": "清除篩選條件", "map_tab": "切換地圖分校", "nav_dropdown": "主要課程下拉選單",
     "menu_toggle": "手機版選單", "export_json": "匯出操作紀錄", "button": "其他按鈕", "feedback-submit": "送出回饋按鈕（按下次數，含沒填完的）",
-    "feedback-form": "意見回饋（成功送出）", "inquiryDemoForm": "Email 驗證練習表單", "registerForm": "註冊表單", "closeAccountForm": "註銷帳號表單", "form": "表單（聯絡我們／登入等）",
+    "feedback-form": "意見回饋（成功送出）", "inquiryDemoForm": "Email 驗證練習表單", "registerForm": "註冊表單", "closeAccountForm": "註銷帳號表單",
+    "profileForm": "帳號設定：基本資料", "passwordForm": "帳號設定：更改密碼", "forgotForm": "忘記密碼申請表單", "form": "表單（聯絡我們／登入等）",
     "courseKeyword": "課程搜尋框", "teacherKeyword": "師資搜尋框", "rankKeyword": "榜單搜尋框", "syllabusKeyword": "課綱重點搜尋框",
     "keyword": "搜尋框", "filter_category": "類別篩選", "filter_department": "科系篩選", "filter_mode": "上課方式篩選",
     "filter_year": "年度篩選", "rank_chart_type": "榜單圖表形式", "page": "頁面",

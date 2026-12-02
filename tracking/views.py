@@ -174,7 +174,8 @@ def receive_feedback(request):
     if len(comment) > 2000:
         return _error("意見不可超過 2000 字")
 
-    record = Feedback.objects.create(student_id=student_id, name=name, group_no=group_no,
+    user = request.user if request.user.is_authenticated else None
+    record = Feedback.objects.create(user=user, student_id=student_id, name=name, group_no=group_no,
                                      page_id=page_id, rating=rating, comment=comment)
     return JsonResponse({"success": True, "message": "感謝你的回饋，意見已儲存！", "id": record.id})
 

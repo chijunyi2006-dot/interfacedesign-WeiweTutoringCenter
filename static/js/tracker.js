@@ -75,6 +75,8 @@
     const parts = path.split("/");
     // 後端的榜單網址是 /ranking/，前端文件寫 /rankings/，統一成 rankings，統計時才不會分成兩種
     const name = parts[0] === "ranking" ? "rankings" : parts[0];
+    // 會員帳號頁各自分開：account、account_history、account_close、account_forgot
+    if (name === "account" && parts.length > 1) return "account_" + parts[1];
     return parts.length > 1 ? name + "_detail" : name;
   }
 

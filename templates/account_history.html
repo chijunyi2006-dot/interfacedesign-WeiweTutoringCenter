@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}歷史紀錄{% endblock %}
+
+{% block content %}
+<!-- 歷史紀錄（accounts/views.py 的 account_history）：只有自己看得到 -->
+<div class="container page account-page">
+  <h1 class="page-title">歷史紀錄</h1>
+  {% include "partials/account_nav.html" with active="history" %}
+
+  <section class="account-card" aria-labelledby="views-title">
+    <div class="account-card-head">
+      <h2 id="views-title">最近瀏覽的課程</h2>
+      {% if course_views %}
+        <form method="post" action="{% url 'clear_course_history' %}">
+          {% csrf_token %}
+          <button class="btn btn-outline btn-sm" type="submit">清除瀏覽紀錄</button>
+        </form>
+      {% endif %}
+    </div>
+    {% if course_views %}
+      <ul class="history-list">
+        {% for v in course_views %}
+          <li>
+            <a href="{% url 'course_detail' v.course.id %}">{{ v.course.year }}學年度 {{ v.course.title }}</a>
+            <span class="muted small">{{ v.course.category }}｜看過 {{ v.view_count }} 次｜最後瀏覽 {{ v.last_viewed_at|date:"Y-m-d H:i" }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">還沒有瀏覽紀錄。登入後打開的課程頁會記在這裡。<a href="{% url 'course_list' %}">瀏覽課程方案</a></p>
+    {% endif %}
+  </section>
+
+  <section class="account-card" aria-labelledby="logins-title">
+    <h2 id="logins-title">登入紀錄</h2>
+    <p class="muted small">最近 20 次。如果看到不是你登入的紀錄，請立刻到「帳號設定」更改密碼。</p>
+    {% if logins %}
+      <table class="history-table">
+        <thead><tr><th scope="col">登入時間</th><th scope="col">裝置</th></tr></thead>
+        <tbody>
+          {% for r in logins %}<tr><td>{{ r.logged_in_at|date:"Y-m-d H:i" }}</td><td>{{ r.device|default:"—" }}</td></tr>{% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="empty">還沒有登入紀錄。</p>
+    {% endif %}
+  </section>
+
+  <section class="account-card" aria-labelledby="my-feedback-title">
+    <h2 id="my-feedback-title">我的意見回饋</h2>
+    {% if feedbacks %}
+      <ul class="history-list">
+        {% for f in feedbacks %}
+          <li>
+            <span><b>{{ f.get_rating_display }}</b>｜{{ f.page_label }}：{{ f.comment|truncatechars:80 }}</span>
+            <span class="muted small">{{ f.created_at|date:"Y-m-d H:i" }}</span>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty">還沒有送出過意見回饋（登入狀態下送出的回饋才會顯示在這裡）。</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

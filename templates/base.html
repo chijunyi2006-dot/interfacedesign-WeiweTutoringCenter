@@ -133,8 +133,8 @@
     <p class="center">LINE ID：<b>@yunlinwaywun</b></p>
     <p class="muted small center">電腦請用手機 LINE 掃描 QR Code；手機可直接點下方按鈕加入。<br>想指定諮詢時段，也可以<a href="{% url 'contact' %}">填寫諮詢表單</a>。</p>
     <div class="dialog-actions">
-      <!-- 拿到官方帳號後，把 href 改成 https://line.me/R/ti/p/@官方ID，並刪掉 aria-disabled -->
-      <a class="btn btn-line" href="#" aria-disabled="true">{% include "partials/icon.html" with name="chat" %}開啟 LINE 加入好友</a>
+      <!-- 連到上面顯示的 LINE ID；若官方 ID 不同，改這裡的 @yunlinwaywun 即可 -->
+      <a class="btn btn-line" href="https://line.me/R/ti/p/%40yunlinwaywun" target="_blank" rel="noopener">{% include "partials/icon.html" with name="chat" %}開啟 LINE 加入好友</a>
     </div>
   </dialog>
 
