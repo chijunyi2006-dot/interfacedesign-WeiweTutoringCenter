@@ -8,6 +8,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
+from accounts.history import record_course_view
+
 from .forms import ContactForm
 from .models import (CATEGORY_CHOICES, DEPARTMENT_CHOICES, Course, Enrollment,
                      Favorite, News, Ranking, Teacher)
@@ -40,6 +42,7 @@ def course_detail(request, pk):
         request.user.is_authenticated
         and Favorite.objects.filter(user=request.user, course=course).exists()
     )
+    record_course_view(request, course)   # 會員的「最近瀏覽」（accounts/history.py）；訪客不記
     return render(request, "course_detail.html", {"course": course, "is_favorited": is_favorited})
 
 

@@ -75,11 +75,16 @@
     </div>
   </section>
 
-  <!-- 帳號設定：註銷帳號（停用、資料保留，由管理員決定是否刪除） -->
+  <!-- 帳號設定：更改名稱／密碼、歷史紀錄、註銷帳號（accounts App） -->
   <section class="member-block account-settings">
-    <h2 class="bar-title">{% include "partials/icon.html" with name="user" %}帳號設定</h2>
-    <p class="muted">帳戶名：{{ user.username }}｜註冊日期：{{ user.date_joined|date:"Y-m-d" }}</p>
-    <p><a class="btn btn-outline btn-sm btn-danger-outline" href="{% url 'close_account' %}">註銷帳號</a></p>
+    <!-- 標題本身看起來像按鈕，所以也做成連結 -->
+    <h2 class="bar-title bar-link"><a href="{% url 'account_settings' %}">{% include "partials/icon.html" with name="user" %}帳號設定{% include "partials/icon.html" with name="chevron-right" %}</a></h2>
+    <p class="muted">帳戶名：{{ user.username }}{% if user.first_name %}｜顯示名稱：{{ user.first_name }}{% endif %}｜註冊日期：{{ user.date_joined|date:"Y-m-d" }}</p>
+    <div class="account-actions">
+      <a class="btn btn-soft btn-sm" href="{% url 'account_settings' %}">{% include "partials/icon.html" with name="user" %}更改名稱／密碼</a>
+      <a class="btn btn-soft btn-sm" href="{% url 'account_history' %}">{% include "partials/icon.html" with name="clock" %}歷史紀錄</a>
+      <a class="btn btn-outline btn-sm btn-danger-outline" href="{% url 'close_account' %}">註銷帳號</a>
+    </div>
   </section>
 </div>
 {% endblock %}

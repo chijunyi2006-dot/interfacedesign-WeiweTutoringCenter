@@ -1,6 +1,7 @@
 """註冊、登入、註銷、後台的自動測試：python manage.py test accounts"""
 from django.contrib.auth.models import User
 from django.test import TestCase, override_settings
+from django.utils import timezone
 
 from .models import AccountClosure, ClosedAccount
 
@@ -125,3 +126,138 @@ class AdminClosedAccountTests(TestCase):
         self.client.post("/admin/accounts/closedaccount/", {"action": "delete_selected", "_selected_action": [self.closed.id], "post": "yes"})
         self.assertFalse(User.objects.filter(username="gone01").exists())
         self.assertTrue(User.objects.filter(username="alive1").exists())
+
+
+@PLAIN_STATIC
+class AccountSettingsTests(TestCase):
+    def setUp(self):
+        self.user = User.objects.create_user("wang01", password="abc123")
+        self.other = User.objects.create_user("lee02", password="abc123")
+        self.client.force_login(self.user)
+
+    def post_profile(self, **data):
+        return self.client.post("/account/", {"form": "profile", "display_name": "", "username": "wang01", "email": "", **data})
+
+    def test_requires_login(self):
+        self.client.logout()
+        for url in ("/account/", "/account/history/"):
+            self.assertIn("/login/", self.client.get(url)["Location"])
+
+    def test_change_display_name_username_email(self):
+        response = self.post_profile(display_name=" 小明 ", username="wang99", email="w@example.com")
+        self.assertRedirects(response, "/account/")
+        self.user.refresh_from_db()
+        self.assertEqual((self.user.first_name, self.user.username, self.user.email), ("小明", "wang99", "w@example.com"))
+        self.assertContains(self.client.get("/member/"), "歡迎回來，小明")
+
+    def test_keep_same_username_is_allowed(self):
+        self.assertRedirects(self.post_profile(display_name="小明"), "/account/")
+
+    def test_profile_validation(self):
+        self.assertContains(self.post_profile(username="王"), "帳戶名格式不符")
+        self.assertContains(self.post_profile(username="LEE02"), "這個帳戶名已經被使用")
+        self.assertContains(self.post_profile(email="not-an-email"), "Email 格式不符")
+        self.assertContains(self.post_profile(display_name="字" * 31), "顯示名稱最多 30 字")
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.username, "wang01")
+
+    def test_change_password_keeps_login(self):
+        response = self.client.post("/account/", {"form": "password", "old_password": "abc123",
+                                                  "new_password1": "xyz789", "new_password2": "xyz789"})
+        self.assertRedirects(response, "/account/")
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("xyz789"))
+        self.assertEqual(self.client.get("/member/").status_code, 200)     # 還在登入狀態
+
+    def test_change_password_validation(self):
+        bad = [({"old_password": "wrong1"}, "目前的密碼不正確"), ({"new_password1": "12345", "new_password2": "12345"}, "密碼至少需要 6 碼"),
+               ({"new_password2": "xyz780"}, "兩次輸入的新密碼不一樣")]
+        for change, message in bad:
+            data = {"form": "password", "old_password": "abc123", "new_password1": "xyz789", "new_password2": "xyz789", **change}
+            self.assertContains(self.client.post("/account/", data), message)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password("abc123"))
+
+
+@PLAIN_STATIC
+class HistoryTests(TestCase):
+    def setUp(self):
+        from school.models import Course
+        self.user = User.objects.create_user("wang01", password="abc123")
+        self.course = Course.objects.create(category="研究所", department="資訊工程類", title="資工所", subjects="DS",
+                                            teaching_mode="實體", price_note="x", syllabus="SQL")
+
+    def test_course_views_are_recorded_for_members_only(self):
+        from .models import CourseView
+        self.client.get(f"/courses/{self.course.id}/")                  # 訪客：不記
+        self.assertEqual(CourseView.objects.count(), 0)
+        self.client.force_login(self.user)
+        self.client.get(f"/courses/{self.course.id}/")
+        self.client.get(f"/courses/{self.course.id}/")
+        view = CourseView.objects.get()
+        self.assertEqual((view.user, view.course, view.view_count), (self.user, self.course, 2))
+        page = self.client.get("/account/history/")
+        self.assertContains(page, "資工所")
+        self.assertContains(page, "看過 2 次")
+
+    def test_clear_course_history(self):
+        from .models import CourseView
+        self.client.force_login(self.user)
+        self.client.get(f"/courses/{self.course.id}/")
+        self.assertEqual(self.client.get("/account/history/clear/").status_code, 405)   # 只收 POST
+        self.assertRedirects(self.client.post("/account/history/clear/"), "/account/history/")
+        self.assertEqual(CourseView.objects.count(), 0)
+
+    def test_login_is_recorded_with_device(self):
+        from .models import LoginRecord
+        ua = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36"
+        self.client.post("/login/", {"username": "wang01", "password": "abc123"}, HTTP_USER_AGENT=ua)
+        record = LoginRecord.objects.get()
+        self.assertEqual((record.user, record.device), (self.user, "Windows · Chrome"))
+        self.assertContains(self.client.get("/account/history/"), "Windows · Chrome")
+
+    def test_feedback_links_to_member(self):
+        import json
+        from tracking.models import Feedback
+        payload = {"student_id": "B11317000", "name": "王小明", "group_no": 1, "page_id": "home", "rating": "like", "comment": "好用"}
+        self.client.post("/api/feedback/", json.dumps(payload), content_type="application/json")   # 訪客
+        self.client.force_login(self.user)
+        self.client.post("/api/feedback/", json.dumps({**payload, "comment": "登入後送的"}), content_type="application/json")
+        self.assertEqual(list(Feedback.objects.order_by("id").values_list("user", flat=True)), [None, self.user.id])
+        page = self.client.get("/account/history/").content.decode()
+        self.assertIn("登入後送的", page)
+        self.assertNotIn("好用", page)
+
+    def test_history_is_private(self):
+        from .models import CourseView
+        other = User.objects.create_user("lee02", password="abc123")
+        CourseView.objects.create(user=other, course=self.course, last_viewed_at=timezone.now())
+        self.client.force_login(self.user)
+        self.assertNotContains(self.client.get("/account/history/"), "看過 1 次")
+
+
+@PLAIN_STATIC
+class ForgotPasswordTests(TestCase):
+    def test_request_is_saved_and_same_message_for_unknown_user(self):
+        from .models import PasswordResetRequest
+        user = User.objects.create_user("wang01", password="abc123")
+        for name in ("WANG01", "nobody"):
+            response = self.client.post("/account/forgot/", {"username": name, "contact": "0912-000-000"}, follow=True)
+            self.assertContains(response, "已收到你的申請")
+        requests = list(PasswordResetRequest.objects.order_by("id"))
+        self.assertEqual([r.user for r in requests], [user, None])
+
+    def test_required_fields(self):
+        response = self.client.post("/account/forgot/", {"username": "", "contact": ""})
+        self.assertContains(response, "請填寫帳戶名")
+        self.assertContains(response, "請留下聯絡方式")
+
+    def test_admin_can_mark_handled(self):
+        from .models import PasswordResetRequest
+        User.objects.create_superuser("admin", "a@x.tw", "pw-12345!")
+        req = PasswordResetRequest.objects.create(username="x1", contact="0912")
+        self.client.login(username="admin", password="pw-12345!")
+        self.assertContains(self.client.get("/admin/accounts/passwordresetrequest/"), "待處理")
+        self.client.post("/admin/accounts/passwordresetrequest/", {"action": "mark_handled", "_selected_action": [req.id]})
+        req.refresh_from_db()
+        self.assertIsNotNone(req.handled_at)

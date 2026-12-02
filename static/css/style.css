@@ -684,3 +684,38 @@ body.has-compare .site-footer { padding-bottom: 90px; }
 .btn-danger-outline { color: #c0392b; border-color: #e3b2ac; }
 .nav-register { font-weight: 600; color: var(--navy); }
 .account-settings p { margin: 8px 0; }
+
+/* ===== 會員帳號頁：帳號設定、歷史紀錄（templates/account_*.html） ===== */
+.account-page { max-width: 760px; }
+.account-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+.account-tab { padding: 7px 14px; border-radius: 999px; color: var(--navy); font-weight: 600; text-decoration: none; font-size: .92rem; }
+.account-tab:hover { background: #eef0f8; }
+.account-tab.is-active { background: var(--navy); color: #fff; }
+.account-tab-danger { color: #c0392b; }
+.account-tab-danger.is-active { background: #c0392b; color: #fff; }
+.account-card { background: #fff; border: 1px solid var(--line); border-radius: var(--radius); padding: 20px 22px; margin-bottom: 18px; display: grid; gap: 14px; }
+.account-card h2 { margin: 0; font-size: 1.15rem; color: var(--navy); }
+.account-card form { display: grid; gap: 14px; }
+.account-card .btn[type="submit"] { justify-self: start; }
+.account-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.account-card-head form { display: block; }
+.account-card .field, .login-card .field { display: grid; gap: 6px; }
+.account-card .field label { font-weight: 600; font-size: .95rem; }
+.account-card input[type="text"], .account-card input[type="email"], .account-card input[type="password"],
+.login-card textarea {
+  width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff;
+}
+.account-card input[aria-invalid="true"] { border-color: #c0392b; }
+.account-card p, .account-card .empty { margin: 0; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.history-list { list-style: none; margin: 0; padding: 0; display: grid; }
+.history-list li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid #eceef3; }
+.history-list li:last-child { border-bottom: 0; }
+.history-list a { font-weight: 600; color: var(--navy); }
+.history-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.history-table th, .history-table td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eceef3; }
+.history-table thead th { background: #f3f4f8; font-weight: 600; }
+@media (max-width: 560px) { .account-card { padding: 16px; } }
+.bar-title.bar-link { padding: 0; }
+.bar-title.bar-link a { display: inline-flex; align-items: center; gap: 8px; padding: 6px 18px; color: inherit; text-decoration: none; border-radius: inherit; }
+.bar-title.bar-link a:hover { filter: brightness(1.15); }

@@ -1,4 +1,5 @@
 """操作紀錄（UIEvent）與意見回饋（Feedback）。欄位名稱與前端 tracker.js 送出的 JSON 完全一致。"""
+from django.conf import settings
 from django.db import models
 
 
@@ -35,6 +36,9 @@ class Feedback(models.Model):
     student_id = models.CharField("學號", max_length=20, blank=True, default="", db_index=True)
     name = models.CharField("姓名", max_length=30, blank=True, default="")
     group_no = models.PositiveSmallIntegerField("組別", null=True, blank=True, db_index=True)
+    # 登入中送出才會記錄是哪個會員（歷史紀錄頁的「我的意見回饋」）；訪客送出為空
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+                             related_name="feedbacks", verbose_name="會員帳號")
     page_id = models.CharField("頁面代碼", max_length=100)
     rating = models.CharField("頁面評價", max_length=10, choices=RATING_CHOICES)
     comment = models.TextField("意見內容", max_length=2000)

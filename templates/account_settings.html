@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+
+{% block title %}帳號設定{% endblock %}
+
+{% block content %}
+<!-- 帳號設定（accounts/views.py 的 account_settings）：基本資料、更改密碼 -->
+<div class="container page account-page">
+  <h1 class="page-title">帳號設定</h1>
+  {% include "partials/account_nav.html" with active="settings" %}
+
+  <section class="account-card" aria-labelledby="profile-title">
+    <h2 id="profile-title">基本資料</h2>
+    <form id="profileForm" method="post" action="{% url 'account_settings' %}" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="form" value="profile">
+      {% with f=profile_form %}
+      <div class="field">
+        <label for="id_display_name">顯示名稱</label>
+        <input id="id_display_name" name="display_name" type="text" maxlength="30" autocomplete="nickname"
+               value="{{ f.display_name.value|default:'' }}" placeholder="例如：小明"
+               aria-describedby="display_name-help{% if f.display_name.errors %} display_name-error{% endif %}"{% if f.display_name.errors %} aria-invalid="true"{% endif %}>
+        <p id="display_name-help" class="field-help">會員中心顯示「歡迎回來，○○」用的名稱；留空就顯示帳戶名。</p>
+        {% if f.display_name.errors %}<p id="display_name-error" class="field-error">{{ f.display_name.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="id_username">帳戶名（登入用）</label>
+        <input id="id_username" name="username" type="text" maxlength="30" autocomplete="username"
+               value="{{ f.username.value|default:'' }}"
+               aria-describedby="username-help{% if f.username.errors %} username-error{% endif %}"{% if f.username.errors %} aria-invalid="true"{% endif %} required>
+        <p id="username-help" class="field-help">只能使用英文字母與數字，至少 2 碼。改了之後，下次登入要用新的帳戶名。</p>
+        {% if f.username.errors %}<p id="username-error" class="field-error">{{ f.username.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="id_email">Email（選填）</label>
+        <input id="id_email" name="email" type="email" maxlength="254" autocomplete="email"
+               value="{{ f.email.value|default:'' }}" placeholder="name@example.com"
+               {% if f.email.errors %}aria-describedby="email-error" aria-invalid="true" {% endif %}>
+        {% if f.email.errors %}<p id="email-error" class="field-error">{{ f.email.errors.0 }}</p>{% endif %}
+      </div>
+      {% endwith %}
+      <p class="muted small">註冊日期：{{ user.date_joined|date:"Y-m-d" }}</p>
+      <button class="btn btn-primary" type="submit">儲存資料</button>
+    </form>
+  </section>
+
+  <section class="account-card" aria-labelledby="password-title">
+    <h2 id="password-title">更改密碼</h2>
+    <form id="passwordForm" method="post" action="{% url 'account_settings' %}" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="form" value="password">
+      {% with f=password_form %}
+      <div class="field">
+        <label for="id_old_password">目前的密碼</label>
+        <input id="id_old_password" name="old_password" type="password" autocomplete="current-password"
+               {% if f.old_password.errors %}aria-describedby="old_password-error" aria-invalid="true" {% endif %}required>
+        {% if f.old_password.errors %}<p id="old_password-error" class="field-error">{{ f.old_password.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="id_new_password1">新密碼</label>
+        <input id="id_new_password1" name="new_password1" type="password" autocomplete="new-password" placeholder="至少 6 碼"
+               {% if f.new_password1.errors %}aria-describedby="new_password1-error" aria-invalid="true" {% endif %}required>
+        {% if f.new_password1.errors %}<p id="new_password1-error" class="field-error">{{ f.new_password1.errors.0 }}</p>{% endif %}
+      </div>
+      <div class="field">
+        <label for="id_new_password2">確認新密碼</label>
+        <input id="id_new_password2" name="new_password2" type="password" autocomplete="new-password"
+               {% if f.new_password2.errors %}aria-describedby="new_password2-error" aria-invalid="true" {% endif %}required>
+        {% if f.new_password2.errors %}<p id="new_password2-error" class="field-error">{{ f.new_password2.errors.0 }}</p>{% endif %}
+      </div>
+      {% endwith %}
+      <button class="btn btn-primary" type="submit">更新密碼</button>
+    </form>
+  </section>
+</div>
+{% endblock %}
