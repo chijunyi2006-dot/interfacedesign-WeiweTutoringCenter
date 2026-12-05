@@ -38,14 +38,27 @@
                  data-compare-education="{{ teacher.education }}"
                  data-compare-rating="{{ teacher.rating }}"
                  data-compare-success="{{ teacher.success_count }}"
-                 data-compare-tagline="{{ teacher.tagline }}">
+                 data-compare-tagline="{{ teacher.tagline }}"
+                 data-compare-courses="{{ teacher.course_titles|join:'、' }}"
+                 data-compare-price="{{ teacher.min_price_text }}"
+                 data-compare-price-num="{{ teacher.min_price|default:'' }}"
+                 data-compare-time="{{ teacher.class_time_text }}">
           <h2>{% include "partials/icon.html" with name="book" %}{{ teacher.subject }}</h2>
           <p>{% include "partials/icon.html" with name="user" %}授課師資：{{ teacher.name }} 老師</p>
-          <p>{% include "partials/icon.html" with name="star" cls="icon-fill icon-amber" %}{{ teacher.tagline }}｜學生評價：
-            {% include "partials/stars.html" with rating=teacher.rating %}
-            ({{ teacher.rating }})
-          </p>
+          <!-- 一句話特色獨立一行；「學生評價 ★★★★★ (4.8)」不斷行（使用者回饋：評價與星等被拆成兩行） -->
+          <p class="teacher-tagline">{% include "partials/icon.html" with name="star" cls="icon-fill icon-amber" %}{{ teacher.tagline }}</p>
+          <p class="rating-line">學生評價 {% include "partials/stars.html" with rating=teacher.rating %} ({{ teacher.rating }})</p>
           <p>{% include "partials/icon.html" with name="trophy" %}上榜學生 <b>{{ teacher.success_count }}</b> 位</p>
+          <!-- 開課與費用、上課時間：從老師開的課程方案帶出（使用者回饋：卡片沒有費用與上課時間） -->
+          <div class="teacher-offer">
+            {% if teacher.course_titles %}
+              <p>{% include "partials/icon.html" with name="cap" %}開課：{{ teacher.course_titles|join:"、" }}</p>
+              <p>{% include "partials/icon.html" with name="clock" %}上課時間：{{ teacher.class_time_text|default:"請洽櫃台" }}</p>
+              {% if teacher.min_price_text %}<p class="offer-price">{{ teacher.min_price_text }}</p>{% endif %}
+            {% else %}
+              <p class="muted">開課與費用：請洽櫃台</p>
+            {% endif %}
+          </div>
           <div class="card-actions">
             <button class="btn btn-outline btn-sm" type="button" data-compare-toggle="{{ teacher.id }}" aria-pressed="false">＋ 加入比較</button>
             <button class="btn btn-soft btn-sm" type="button" data-dialog-open="teacher-{{ teacher.id }}">點擊查看</button>
@@ -63,6 +76,20 @@
               <p>學生評價：{% include "partials/stars.html" with rating=teacher.rating %} ({{ teacher.rating }} / 5.0)｜上榜學生 {{ teacher.success_count }} 位</p>
             </div>
           </div>
+
+          {% if teacher.course_titles %}
+            <!-- 開課方案：費用與上課時間，點課程名稱看完整方案 -->
+            <h4 class="bar-title bar-sm bar-dark">{% include "partials/icon.html" with name="cap" %}開課方案與費用</h4>
+            <ul class="teacher-courses">
+              {% for c in teacher.courses.all %}
+                <li>
+                  <a href="{% url 'course_detail' c.id %}">{{ c.title }}</a>
+                  {% if c.min_price_text %}<b class="offer-price">{{ c.min_price_text }}</b>{% endif %}
+                  {% for t in c.class_times %}<span class="muted small">{{ t }}</span>{% endfor %}
+                </li>
+              {% endfor %}
+            </ul>
+          {% endif %}
 
           <h4 class="bar-title bar-sm">{% include "partials/icon.html" with name="video" %}精選試聽影片（站內播放）</h4>
           {% if teacher.video_url %}
@@ -106,7 +133,18 @@
 </div>
 
 <!-- ===== 師資比較列（勾選後出現在畫面下方） ===== -->
-<div class="compare-bar" data-compare-bar hidden>
+<!-- 比較表的列在 data-compare-rows 設定（static/js/script.js 的「比較功能」）；best 標出較優的格子 -->
+<div class="compare-bar" data-compare-bar hidden
+     data-compare-dialog="compareDialog" data-compare-noun="位老師"
+     data-compare-same="compareSubject" data-compare-same-label="科目"
+     data-compare-rows='[{"label":"授課科目","key":"compareSubject"},
+                         {"label":"學經歷","key":"compareEducation"},
+                         {"label":"學生評價","key":"compareRating","unit":" / 5.0","best":"max"},
+                         {"label":"上榜學生","key":"compareSuccess","unit":" 位","best":"max"},
+                         {"label":"開課","key":"compareCourses"},
+                         {"label":"費用","key":"comparePrice","num":"comparePriceNum","best":"min"},
+                         {"label":"上課時間","key":"compareTime"},
+                         {"label":"教學特色","key":"compareTagline"}]'>
   <div class="container compare-inner">
     <span class="compare-title">師資比較 <b data-compare-count>0</b> / 3</span>
     <div class="compare-chips" data-compare-chips></div>
@@ -118,6 +156,7 @@
 <dialog id="compareDialog" class="dialog dialog-wide">
   <button class="dialog-x" type="button" data-dialog-close aria-label="關閉">{% include "partials/icon.html" with name="x" cls="icon-lg" %}</button>
   <h3>{% include "partials/icon.html" with name="layers" %}師資比較</h3>
+  <p class="compare-note" data-compare-note hidden></p>
   <div class="table-wrap compare-wrap">
     <table class="compare-table" data-compare-table></table>
   </div>

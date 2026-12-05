@@ -286,6 +286,23 @@ img, iframe { max-width: 100%; }
 .course-card h3 { margin: 6px 0; }
 .course-card p { margin: 2px 0; font-size: .92rem; }
 .course-card .btn { margin-top: auto; align-self: flex-start; }
+/* 費用（「NT$ 18,000 起」）：首頁課程卡、課程總覽、師資卡片共用 */
+.offer-price { color: var(--orange); font-weight: 800; font-size: 1.05rem; }
+.course-card .offer-price { margin: 6px 0 8px; }
+/* 課程總覽卡片右側：價格＋查看＋加入比較直向排 */
+.plan-actions-col { flex-direction: column; align-items: stretch; min-width: 190px; text-align: center; }
+.plan-actions-col .offer-price { margin: 0; }
+/* 目前套用的篩選條件（可點 × 拿掉） */
+.filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 0; }
+.filter-chips:empty { display: none; }
+.filter-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--navy-line);
+  border-radius: 999px; background: var(--navy-soft); color: var(--navy); font: inherit; font-size: .88rem; cursor: pointer; }
+.filter-chip span { font-size: 1.05rem; line-height: 1; }
+.filter-chip:hover { border-color: var(--navy); }
+[data-filter-reset]:disabled { opacity: .45; cursor: default; }
+/* 登入錯誤：訊息與「前往註冊／忘記密碼？」連結同一段文字流，不擠成兩欄 */
+.alert-block { display: block; }
+.alert-block a { margin-left: 4px; font-weight: 700; white-space: nowrap; }
 
 /* ---------- 課程詳情 ---------- */
 .detail-layout { display: grid; grid-template-columns: 1fr 220px; gap: 28px; align-items: start; }
@@ -325,6 +342,20 @@ img, iframe { max-width: 100%; }
 .teacher-card h2 .icon { color: var(--navy); }
 .teacher-card p { margin: 2px 0; font-size: .95rem; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .teacher-card .btn { align-self: flex-end; margin-top: 8px; }
+/* 「學生評價 ★★★★★ (4.8)」排同一行不斷開；開課與費用放在卡片下半部 */
+.teacher-card .rating-line { flex-wrap: nowrap; white-space: nowrap; }
+.teacher-offer { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--line); }
+.teacher-offer p { font-size: .9rem; }
+/* 長文字換行時圖示留在第一行左邊，不要自己掉成一行 */
+.teacher-card .teacher-tagline, .teacher-offer p { flex-wrap: nowrap; align-items: flex-start; }
+.teacher-card .teacher-tagline .icon, .teacher-offer p .icon { flex-shrink: 0; margin-top: .2em; }
+.teacher-offer .offer-price { font-size: 1rem; }
+.teacher-courses { list-style: none; margin: 0 0 16px; padding: 0; }
+.teacher-courses li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.teacher-courses li > span { flex-basis: 100%; }
+/* 比較表上方的「僅供參考」提示 */
+.compare-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 8px 12px; border-radius: 10px;
+  background: var(--peach); color: var(--ink); font-size: .9rem; }
 /* 星等：灰色底星 + 依 --rating 裁切寬度的琥珀色星（templates/partials/stars.html） */
 .stars { --rating: 0; position: relative; display: inline-flex; vertical-align: -.15em; line-height: 0; }
 .stars-base { display: inline-flex; color: #d9d9d9; }

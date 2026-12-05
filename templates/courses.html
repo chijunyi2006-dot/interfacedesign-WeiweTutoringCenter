@@ -13,7 +13,7 @@
     篩選區：script.js 會用 data-filter 的名稱，對應每張卡片上的 data-* 屬性做比對。
     網址可帶參數預先篩選，例如 ?category=研究所&department=資訊工程類
   -->
-  <div class="filter-scope" data-filter-scope>
+  <div class="filter-scope" data-filter-scope data-filter-sync-url>
     <form class="filters" role="search" onsubmit="return false">
       <label class="filter-label" for="courseKeyword">{% include "partials/icon.html" with name="search" %}快速篩選</label>
       <input id="courseKeyword" type="search" placeholder="輸入關鍵字，例如：演算法、計概" data-filter-keyword>
@@ -25,6 +25,11 @@
         <option value="">全部科系</option>
         {% for d in departments %}<option value="{{ d }}">{{ d }}</option>{% endfor %}
       </select>
+      <!-- 科目：選項由 school/views.py 從所有課程的「包含科目」產生（使用者回饋：希望能依科目篩選） -->
+      <select data-filter="subject" data-match="list" aria-label="選擇科目">
+        <option value="">全部科目</option>
+        {% for s in subjects %}<option value="{{ s }}">{{ s }}</option>{% endfor %}
+      </select>
       <select data-filter="mode" data-match="contains" aria-label="選擇上課方式">
         <option value="">全部上課方式</option>
         <option value="實體">實體面授</option>
@@ -34,14 +39,29 @@
       <button class="btn btn-outline btn-sm" type="button" data-filter-reset>清除條件</button>
     </form>
 
-    <p class="result-count">共 <b data-filter-count>{{ courses|length }}</b> 個方案符合條件</p>
+    <!-- 目前套用的條件，每個都可以單獨點 × 拿掉（script.js 產生）；條件也會寫進網址，分享連結看到的結果一樣 -->
+    <div class="filter-chips" data-filter-chips aria-live="polite"></div>
+    <p class="result-count">共 <b data-filter-count>{{ courses|length }}</b> 個方案符合條件　·　最多可勾選 3 個課程並列比較</p>
 
     <div class="list-panel">
       {% for course in courses %}
         <article class="plan-card filter-item"
                  data-category="{{ course.category }}"
                  data-department="{{ course.department }}"
-                 data-mode="{{ course.teaching_mode }}">
+                 data-mode="{{ course.teaching_mode }}"
+                 data-subject="|{{ course.subject_list|join:'|' }}|"
+                 data-compare-card="{{ course.id }}"
+                 data-compare-name="{{ course.title }}"
+                 data-compare-category="{{ course.category }}／{{ course.department }}"
+                 data-compare-subjects="{{ course.subjects }}"
+                 data-compare-mode="{{ course.teaching_mode }}"
+                 data-compare-time="{{ course.class_times|join:'；' }}"
+                 data-compare-min="{% if course.min_price is not None %}NT$ {{ course.min_price_plain }}{% endif %}"
+                 data-compare-min-num="{{ course.min_price|default_if_none:'' }}"
+                 data-compare-max="{% if course.max_price is not None %}NT$ {{ course.max_price_plain }}{% endif %}"
+                 data-compare-max-num="{{ course.max_price|default_if_none:'' }}"
+                 data-compare-teachers="{% for t in course.teachers.all %}{{ t.name }} 老師（{{ t.subject }}）{% if not forloop.last %}、{% endif %}{% endfor %}"
+                 data-compare-units="{{ course.units.all|length }}">
           <div class="plan-body">
             <div class="plan-tags">
               <span class="tag">{{ course.category }}</span>
@@ -51,8 +71,13 @@
             <p><b>包含科目：</b>{{ course.subjects }}</p>
             <p><b>授課方式：</b>{{ course.teaching_mode }}</p>
             <p><b>費用區間：</b>{{ course.price_note }}</p>
+            {% if course.class_times %}<p><b>上課時間：</b>{{ course.class_times|join:"；" }}</p>{% endif %}
           </div>
-          <a class="btn btn-soft" href="{% url 'course_detail' course.id %}">點擊查看詳細方案</a>
+          <div class="plan-actions plan-actions-col">
+            {% if course.min_price_text %}<p class="offer-price">{{ course.min_price_text }}</p>{% endif %}
+            <a class="btn btn-soft" href="{% url 'course_detail' course.id %}">點擊查看詳細方案</a>
+            <button class="btn btn-outline btn-sm" type="button" data-compare-toggle="{{ course.id }}" aria-pressed="false">＋ 加入比較</button>
+          </div>
         </article>
       {% empty %}
         <p class="empty">目前尚無課程方案資料。</p>
@@ -60,6 +85,34 @@
       <p class="empty" data-filter-empty hidden>找不到符合條件的方案，請調整篩選條件。</p>
     </div>
   </div>
+
+  <!-- ===== 課程方案比較列（勾選後出現在畫面下方；使用者回饋：比課程與收費差異更實用） ===== -->
+  <div class="compare-bar" data-compare-bar hidden
+       data-compare-dialog="courseCompareDialog" data-compare-noun="個課程"
+       data-compare-rows='[{"label":"類別／科系","key":"compareCategory"},
+                           {"label":"包含科目","key":"compareSubjects"},
+                           {"label":"授課方式","key":"compareMode"},
+                           {"label":"上課時間","key":"compareTime"},
+                           {"label":"最低費用","key":"compareMin","num":"compareMinNum","best":"min"},
+                           {"label":"最高費用","key":"compareMax","num":"compareMaxNum","best":"min"},
+                           {"label":"授課老師","key":"compareTeachers"},
+                           {"label":"課程單元","key":"compareUnits","unit":" 個","best":"max"}]'>
+    <div class="container compare-inner">
+      <span class="compare-title">課程比較 <b data-compare-count>0</b> / 3</span>
+      <div class="compare-chips" data-compare-chips></div>
+      <button class="btn btn-outline btn-sm" type="button" data-compare-clear>清除</button>
+      <button class="btn btn-primary btn-sm" type="button" data-compare-open>開始比較</button>
+    </div>
+  </div>
+
+  <dialog id="courseCompareDialog" class="dialog dialog-wide">
+    <button class="dialog-x" type="button" data-dialog-close aria-label="關閉">{% include "partials/icon.html" with name="x" cls="icon-lg" %}</button>
+    <h3>{% include "partials/icon.html" with name="layers" %}課程方案比較</h3>
+    <p class="muted small">橘色粗體＝較優（費用較低、單元較多）。實際費用依方案與優惠為準，可再到課程詳情查看。</p>
+    <div class="table-wrap compare-wrap">
+      <table class="compare-table" data-compare-table></table>
+    </div>
+  </dialog>
 
   <!-- Week 10 表單驗證練習：只檢查格式，不寄信、不儲存。form_invalid／form_validated 由 tracker.js 自動記錄（只記欄位與原因） -->
   <section class="box demo-form-box">

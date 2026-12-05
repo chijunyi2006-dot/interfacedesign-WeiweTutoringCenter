@@ -66,6 +66,7 @@
           {% for plan in course.plans.all %}
             <article class="option-card">
               <h3>{{ plan.name }}</h3>
+              {% if plan.class_time %}<p><b>上課時間：</b>{{ plan.class_time }}</p>{% endif %}
               <p><b>時段與彈性：</b>{{ plan.schedule }}</p>
               <p><b>課程特色：</b>{{ plan.feature }}</p>
               <div class="option-foot">

@@ -114,6 +114,8 @@
           <h3>{{ course.year }}學年度 {{ course.title }}</h3>
           <p><b>包含科目：</b>{{ course.subjects }}</p>
           <p><b>授課方式：</b>{{ course.teaching_mode }}</p>
+          <!-- 費用（使用者回饋：課程小卡片還有空間，放費用比較直觀） -->
+          {% if course.min_price_text %}<p class="offer-price">{{ course.min_price_text }}</p>{% endif %}
           <span class="btn btn-soft btn-sm">點擊查看詳細方案</span>
         </a>
       {% empty %}

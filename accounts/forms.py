@@ -58,12 +58,23 @@ class RegisterForm(forms.Form):
 
 
 class LoginForm(AuthenticationForm):
-    """登入表單：帳密正確但帳號已註銷時，顯示「已註銷」而不是「帳號或密碼錯誤」。"""
+    """
+    登入表單：登入失敗時分開提示（使用者回饋：希望知道是不是還沒註冊）。
+      not_registered  帳戶名不存在 → 「此帳戶名尚未註冊」＋前往註冊
+      wrong_password  帳戶名存在但密碼錯 → 「密碼錯誤」＋忘記密碼
+      inactive        帳密正確但已註銷 → 「此帳號已註銷」
+    註冊頁本來就會顯示「帳戶名已被使用」，所以這裡分開提示不會多洩漏帳號是否存在。
+    login.html 用 form.login_error_code 決定要附哪個連結。
+    """
 
     error_messages = {
         "invalid_login": "帳號或密碼錯誤，請再試一次。",
+        "not_registered": "此帳戶名尚未註冊，請確認拼字，或先註冊一個帳號。",
+        "wrong_password": "密碼錯誤，請再試一次（注意大小寫與 Caps Lock）。",
         "inactive": "此帳號已註銷，無法登入。如需恢復請聯絡櫃台。",
     }
+
+    login_error_code = ""
 
     def clean(self):
         try:
@@ -71,10 +82,17 @@ class LoginForm(AuthenticationForm):
         except forms.ValidationError:
             username = self.cleaned_data.get("username")
             password = self.cleaned_data.get("password")
-            user = User.objects.filter(username=username, is_active=False).first() if username else None
-            if user and password and user.check_password(password):
-                raise forms.ValidationError(self.error_messages["inactive"], code="inactive")
-            raise
+            if not username or not password:
+                raise
+            user = User.objects.filter(username=username).first()
+            if user is None:
+                code = "not_registered"
+            elif not user.is_active and user.check_password(password):
+                code = "inactive"
+            else:
+                code = "wrong_password"
+            self.login_error_code = code
+            raise forms.ValidationError(self.error_messages[code], code=code)
 
 
 class CloseAccountForm(forms.Form):

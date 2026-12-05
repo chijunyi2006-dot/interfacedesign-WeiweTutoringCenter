@@ -91,7 +91,8 @@ class CloseAccountTests(TestCase):
         login = self.client.post("/login/", {"username": "wang01", "password": "abc123"})
         self.assertContains(login, "此帳號已註銷")
         wrong = self.client.post("/login/", {"username": "wang01", "password": "nope00"})
-        self.assertContains(wrong, "帳號或密碼錯誤")                # 密碼錯就不透露帳號狀態
+        self.assertContains(wrong, "密碼錯誤")                       # 密碼錯就不透露是否已註銷
+        self.assertNotContains(wrong, "已註銷")
         self.assertContains(self.client.post("/register/", {"username": "wang01", "password1": "abc123",
                                                             "password2": "abc123"}), "這個帳戶名已經被使用")
 
@@ -262,3 +263,26 @@ class ForgotPasswordTests(TestCase):
         self.client.post("/admin/accounts/passwordresetrequest/", {"action": "mark_handled", "_selected_action": [req.id]})
         req.refresh_from_db()
         self.assertIsNotNone(req.handled_at)
+
+
+@PLAIN_STATIC
+class LoginErrorMessageTests(TestCase):
+    """登入失敗分開提示：尚未註冊／密碼錯誤，各附下一步連結。"""
+
+    def setUp(self):
+        User.objects.create_user("wang01", password="abc123")
+
+    def test_unknown_username_says_not_registered(self):
+        response = self.client.post("/login/", {"username": "nobody9", "password": "abc123"})
+        self.assertContains(response, "此帳戶名尚未註冊")
+        self.assertContains(response, '<a href="/register/">前往註冊</a>', html=True)
+
+    def test_wrong_password_says_password_wrong(self):
+        response = self.client.post("/login/", {"username": "wang01", "password": "wrong1"})
+        self.assertContains(response, "密碼錯誤")
+        self.assertNotContains(response, "尚未註冊")
+        self.assertContains(response, "忘記密碼？")
+
+    def test_correct_login_still_works(self):
+        response = self.client.post("/login/", {"username": "wang01", "password": "abc123"})
+        self.assertEqual(response.status_code, 302)

@@ -101,3 +101,62 @@ class MoreCoursesMigrationTests(TestCase):
             self.assertContains(page, "圖論：BFS／DFS、最短路徑、最小生成樹")
             self.assertContains(page, "雲端隨選班")
             self.assertContains(page, "NT$ 14,000 ～ NT$ 22,000")         # 價格有千分位
+
+
+@override_settings(STORAGES={
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+})
+class FeedbackImprovementTests(TestCase):
+    """12/05 使用者回饋改進：上課時間、費用顯示、科目篩選、課程比較、師資卡片開課資訊。"""
+
+    def setUp(self):
+        Course.objects.all().delete()
+        self.ds = Course.objects.create(category="研究所", department="資訊工程類", title="資工所 資料結構班",
+                                        subjects="資料結構、演算法", teaching_mode="實體面授／雲端隨選",
+                                        price_note="x", syllabus="x", is_featured=True)
+        self.ds.plans.create(name="實體面授班", schedule="x", feature="x", price_min=20000, price_max=30000,
+                             class_time="週六 09:00–12:00")
+        self.ds.plans.create(name="雲端隨選班", schedule="x", feature="x", price_min=15000, price_max=22500,
+                             class_time="隨時觀看（期限內不限次數）")
+        self.math = Course.objects.create(category="研究所", department="電機電子類", title="電機所 工數班",
+                                          subjects="工程數學（微分方程、線性代數）、電路學", teaching_mode="實體面授",
+                                          price_note="x", syllabus="x")
+        self.teacher = Teacher.objects.create(name="王大明", subject="資料結構", category="研究所",
+                                              department="資訊工程類", rating=4.8, success_count=30,
+                                              tagline="圖解觀念", education="x", highlights="x")
+        self.ds.teachers.add(self.teacher)
+
+    def test_split_subjects_keeps_parenthesis_together(self):
+        self.assertEqual(self.math.subject_list, ["工程數學", "電路學"])
+        self.assertEqual(self.ds.subject_list, ["資料結構", "演算法"])
+
+    def test_migration_filled_sample_class_times(self):
+        from school.models import CoursePlan
+        # 資料遷移 0003 的課程方案都在 0004 填了示意上課時間（這個測試類別的 setUp 刪掉的不算）
+        self.assertFalse(CoursePlan.objects.filter(class_time="").exclude(course__in=[self.ds, self.math]).exists())
+
+    def test_course_list_has_subject_filter_price_time_and_compare(self):
+        html = self.client.get("/courses/").content.decode()
+        self.assertIn('data-filter="subject" data-match="list"', html)
+        self.assertIn('<option value="工程數學">工程數學</option>', html)
+        self.assertIn('data-subject="|資料結構|演算法|"', html)
+        self.assertIn("NT$ 15,000 起", html)                       # 最低方案價
+        self.assertIn("實體面授班：週六 09:00–12:00", html)         # 上課時間
+        self.assertIn('data-compare-dialog="courseCompareDialog"', html)
+        self.assertIn('data-compare-min-num="15000"', html)
+        self.assertIn("data-filter-chips", html)
+
+    def test_home_card_shows_price(self):
+        self.assertContains(self.client.get("/"), "NT$ 15,000 起")
+
+    def test_teacher_card_shows_course_price_and_time_on_one_rating_line(self):
+        html = self.client.get("/teachers/").content.decode()
+        self.assertIn("開課：資工所 資料結構班", html)
+        self.assertIn("上課時間：週六 09:00–12:00／隨時觀看", html)  # 括號說明拿掉、去重複
+        self.assertIn('data-compare-price="NT$ 15,000 起"', html)
+        self.assertIn('class="rating-line"', html)
+        self.assertIn('data-compare-same="compareSubject"', html)
+
+    def test_course_detail_shows_class_time(self):
+        self.assertContains(self.client.get(f"/courses/{self.ds.id}/"), "<b>上課時間：</b>週六 09:00–12:00", html=False)

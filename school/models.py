@@ -2,6 +2,8 @@
 建議的資料模型（給後端同學參考，可直接貼到 Django App 的 models.py）
 欄位名稱已和前端模板對齊；若要改名，模板中的 {{ 變數 }} 也要一起改。
 """
+import re
+
 from django.conf import settings
 from django.db import models
 
@@ -43,6 +45,12 @@ class News(models.Model):
         return self.title
 
 
+def split_subjects(text):
+    """「管理學、經濟學／統計學」→ ["管理學", "經濟學", "統計學"]；括號裡的細項先拿掉"""
+    text = re.sub(r"[（(][^）)]*[）)]", "", text or "")
+    return [part.strip() for part in re.split(r"[、，,／/；;]", text) if part.strip()]
+
+
 class Course(models.Model):
     """課程方案（課程列表、課程詳情）"""
     year = models.PositiveIntegerField("學年度", default=115)
@@ -65,12 +73,50 @@ class Course(models.Model):
     def __str__(self):
         return f"{self.year} {self.title}"
 
+    @property
+    def subject_list(self):
+        """「包含科目」拆成清單，給課程頁的「科目」篩選用。括號內的細項不拆：工程數學（微分方程、線性代數）→ 工程數學"""
+        return split_subjects(self.subjects)
+
+    # 下面幾個用 self.plans.all()，view 有 prefetch_related("plans") 時不會多查資料庫
+    @property
+    def min_price(self):
+        """所有方案的最低價（卡片顯示「NT$ 18,000 起」）；沒有方案回傳 None"""
+        prices = [p.price_min for p in self.plans.all()]
+        return min(prices) if prices else None
+
+    @property
+    def min_price_text(self):
+        """NT$ 18,000 起；沒有方案回傳空字串"""
+        return f"NT$ {self.min_price:,} 起" if self.min_price is not None else ""
+
+    @property
+    def max_price(self):
+        prices = [p.price_max for p in self.plans.all()]
+        return max(prices) if prices else None
+
+    @property
+    def min_price_plain(self):
+        return f"{self.min_price:,}" if self.min_price is not None else ""
+
+    @property
+    def max_price_plain(self):
+        return f"{self.max_price:,}" if self.max_price is not None else ""
+
+    @property
+    def class_times(self):
+        """各方案的上課時間，例如「實體面授班：週六 09:00–12:00」，沒填的略過"""
+        return [f"{p.name}：{p.class_time}" for p in self.plans.all() if p.class_time]
+
 
 class CoursePlan(models.Model):
     """課程的上課方式與費用（實體 / 直播 / 雲端）"""
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="plans", verbose_name="課程")
     name = models.CharField("方案名稱", max_length=50)
     schedule = models.CharField("時段與彈性", max_length=200)
+    # 上課時間（使用者回饋：師資卡片、比較表要看得到上課時間）；migration 0004 先填示意時間，請在後台改成實際時段
+    class_time = models.CharField("上課時間", max_length=100, blank=True,
+                                  help_text="例如：週六 09:00–12:00；雲端班可填「隨時觀看」")
     feature = models.CharField("課程特色", max_length=200)
     price_min = models.PositiveIntegerField("最低價格")
     price_max = models.PositiveIntegerField("最高價格")
@@ -137,6 +183,32 @@ class Teacher(models.Model):
 
     def __str__(self):
         return f"{self.name}（{self.subject}）"
+
+    # 師資卡片／比較表的「開課與費用」「上課時間」：從老師開的課程方案帶出來（view 有 prefetch courses__plans）
+    @property
+    def min_price(self):
+        prices = [c.min_price for c in self.courses.all() if c.min_price is not None]
+        return min(prices) if prices else None
+
+    @property
+    def min_price_text(self):
+        """NT$ 18,000 起；沒有開課資料回傳空字串"""
+        return f"NT$ {self.min_price:,} 起" if self.min_price is not None else ""
+
+    @property
+    def course_titles(self):
+        return [c.title for c in self.courses.all()]
+
+    @property
+    def class_time_text(self):
+        """各方案上課時間去重複，括號說明拿掉：週六 09:00–12:00、週日 13:30–16:30／隨時觀看"""
+        times = []
+        for course in self.courses.all():
+            for plan in course.plans.all():
+                short = re.sub(r"[（(][^）)]*[）)]", "", plan.class_time).strip()
+                if short and short not in times:
+                    times.append(short)
+        return "／".join(times)
 
 
 class Ranking(models.Model):

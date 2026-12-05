@@ -14,8 +14,15 @@
     <h1>雲端學習中心單一登入 (SSO)</h1>
 
     {% if form.errors %}
-      <!-- 訊息來自 accounts/forms.py 的 LoginForm：帳密錯誤，或帳號已註銷 -->
-      <div class="alert alert-error">{{ form.non_field_errors|join:" "|default:"帳號或密碼錯誤，請再試一次。" }}</div>
+      <!-- 訊息來自 accounts/forms.py 的 LoginForm（依 login_error_code 附上註冊或忘記密碼連結） -->
+      <div class="alert alert-error alert-block" role="alert">
+        {{ form.non_field_errors|join:" "|default:"請輸入帳號和密碼。" }}
+        {% if form.login_error_code == "not_registered" %}
+          <a href="{% url 'register' %}{% if next %}?next={{ next|urlencode }}{% endif %}">前往註冊</a>
+        {% elif form.login_error_code == "wrong_password" %}
+          <a href="{% url 'forgot_password' %}">忘記密碼？</a>
+        {% endif %}
+      </div>
     {% endif %}
     {% if next and not user.is_authenticated %}
       <p class="muted small">請先登入才能使用會員功能。</p>

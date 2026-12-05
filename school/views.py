@@ -28,15 +28,23 @@ def home(request):
     return render(request, "index.html", {
         "latest_news": News.objects.filter(category="最新消息")[:5],
         "exam_groups": categories,
-        "featured_courses": Course.objects.filter(is_featured=True)[:3],
+        "featured_courses": Course.objects.filter(is_featured=True).prefetch_related("plans")[:3],
     })
 
 
 def course_list(request):
+    courses = list(Course.objects.prefetch_related("plans", "teachers", "units"))
+    # 「科目」篩選的選項：所有課程的包含科目（去重複，依出現次數多到少，同次數照筆畫）
+    counts = {}
+    for course in courses:
+        for subject in course.subject_list:
+            counts[subject] = counts.get(subject, 0) + 1
+    subjects = sorted(counts, key=lambda s: (-counts[s], s))
     return render(request, "courses.html", {
-        "courses": Course.objects.all(),
+        "courses": courses,
         "categories": CATEGORIES,
         "departments": DEPARTMENTS,
+        "subjects": subjects,
     })
 
 
@@ -72,7 +80,8 @@ def toggle_favorite(request, pk):
 
 def teacher_list(request):
     return render(request, "teachers.html", {
-        "teachers": Teacher.objects.prefetch_related("reviews"),
+        # courses__plans：卡片的「開課與費用」「上課時間」從老師開的課程方案帶出來
+        "teachers": Teacher.objects.prefetch_related("reviews", "courses__plans"),
         "categories": CATEGORIES,
         "departments": DEPARTMENTS,
     })
