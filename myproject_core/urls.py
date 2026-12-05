@@ -31,7 +31,8 @@ urlpatterns = [
     path('ranking/', views.ranking_list, name='ranking_list'),  # 確保對應樣板中的名稱
     path('contact/', views.contact, name='contact'),
     path('faq/', TemplateView.as_view(template_name='faq.html'), name='faq'),  # 常見問題（純內容頁）
-    path('member/', views.member, name='member'),
+    path('learning/', views.learning, name='learning'),  # 雲端學習：課程影片、講義、收藏
+    path('member/', views.member, name='member'),  # 會員中心：個人資料、意見回饋、帳號功能
 
     # 登入：換成 accounts.forms.LoginForm，已註銷的帳號會顯示「此帳號已註銷」
     path('login/', auth_views.LoginView.as_view(template_name='login.html', authentication_form=LoginForm), name='login'),

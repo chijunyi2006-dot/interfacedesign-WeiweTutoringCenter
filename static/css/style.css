@@ -386,6 +386,16 @@ img, iframe { max-width: 100%; }
 .welcome .icon, .current-course .icon { color: var(--navy); }
 .member-block { margin-bottom: 24px; }
 .member-block > .video-frame, .member-block > .progress { max-width: 760px; }
+/* 會員中心摘要卡：已選購課程／收藏／處理中的回饋，點了直接過去 */
+.member-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 16px 0 24px; }
+.summary-card { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border: 1px solid var(--navy-line);
+  border-radius: var(--radius); background: var(--navy-soft); color: var(--ink); text-decoration: none; }
+.summary-card:hover { border-color: var(--navy); box-shadow: var(--shadow); }
+.summary-num { font-size: 1.8rem; font-weight: 800; color: var(--navy); line-height: 1.1; }
+.summary-label { font-weight: 600; }
+.summary-go { display: inline-flex; align-items: center; gap: 4px; margin-top: 4px; font-size: .85rem; color: var(--navy); }
+.welcome .small { font-size: .9rem; font-weight: 400; }
+@media (max-width: 560px) { .member-summary { grid-template-columns: 1fr; } }
 .progress { height: 8px; border-radius: 999px; background: #e3e3e3; margin-top: 10px; overflow: hidden; }
 .progress span { display: block; height: 100%; background: #5cb85c; }
 .unit-list { list-style: none; margin: 0; padding: 0; }

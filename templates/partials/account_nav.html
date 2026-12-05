@@ -1,6 +1,6 @@
-<!-- 會員帳號頁共用的分頁列（帳號設定／歷史紀錄／註銷帳號）；active 由各頁傳入 -->
-<nav class="account-tabs" aria-label="帳號功能">
-  <a href="{% url 'member' %}" class="account-tab">← 會員中心</a>
+<!-- 會員中心共用的分頁列（會員中心／帳號設定／歷史紀錄／註銷帳號）；active 由各頁傳入 -->
+<nav class="account-tabs" aria-label="會員中心">
+  <a href="{% url 'member' %}" class="account-tab{% if active == 'member' %} is-active{% endif %}"{% if active == 'member' %} aria-current="page"{% endif %}>會員中心</a>
   <a href="{% url 'account_settings' %}" class="account-tab{% if active == 'settings' %} is-active{% endif %}"{% if active == 'settings' %} aria-current="page"{% endif %}>帳號設定</a>
   <a href="{% url 'account_history' %}" class="account-tab{% if active == 'history' %} is-active{% endif %}"{% if active == 'history' %} aria-current="page"{% endif %}>歷史紀錄</a>
   <a href="{% url 'close_account' %}" class="account-tab account-tab-danger{% if active == 'close' %} is-active{% endif %}"{% if active == 'close' %} aria-current="page"{% endif %}>註銷帳號</a>

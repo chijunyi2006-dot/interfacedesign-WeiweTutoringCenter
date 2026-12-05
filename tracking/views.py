@@ -35,7 +35,7 @@ STUDENT_ID_PATTERN = re.compile(r"^[A-Z][A-Z0-9]{8}$")  # 9 碼、第一碼是�
 STUDENT_ID_ERROR = "學號格式不符（需為 9 碼，第一碼為英文字母，例如 B11317000）"
 MAX_NAME_LENGTH = 30
 MAX_GROUP_NO = 99
-FEEDBACK_PAGES = {"home", "courses", "courses_detail", "teachers", "rankings", "contact", "member", "login"}
+FEEDBACK_PAGES = {"home", "courses", "courses_detail", "teachers", "rankings", "contact", "member", "learning", "login"}
 MAX_EVENT_BYTES = 10_000     # 一筆事件只有幾百 bytes，擋掉異常大的請求
 MAX_FEEDBACK_BYTES = 30_000  # 意見最多 2000 字；中文在 JSON 裡最多 6 bytes/字，留足空間
 

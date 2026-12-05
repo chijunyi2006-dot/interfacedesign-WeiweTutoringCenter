@@ -28,7 +28,7 @@ NON_FEATURE_EVENTS = ("page_view", "page_duration")
 
 PAGE_LABELS = {
     "home": "首頁", "courses": "升學方案總覽", "courses_detail": "課程詳情", "teachers": "師資介紹",
-    "rankings": "榜單榮譽", "contact": "聯絡我們", "member": "雲端學習（會員）", "login": "會員登入",
+    "rankings": "榜單榮譽", "contact": "聯絡我們", "member": "會員中心", "learning": "雲端學習", "login": "會員登入",
     "ranking": "榜單榮譽", "register": "註冊會員", "account": "帳號設定", "account_history": "歷史紀錄",
     "account_close": "註銷帳號", "account_forgot": "忘記密碼", "faq": "常見問題", "account_detail": "會員帳號頁（舊）",
 }

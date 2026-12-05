@@ -112,13 +112,25 @@ def contact_initial(params):
 
 
 @login_required
-def member(request):
+def learning(request):
+    """雲端學習：已選購課程的影片、單元講義，以及收藏課程（上課用）。"""
     enrollments = (
         Enrollment.objects.filter(user=request.user)
         .select_related("course", "last_unit")
         .prefetch_related("course__units")
     )
     favorites = Course.objects.filter(favorited_by__user=request.user)
+    return render(request, "learning.html", {"enrollments": enrollments, "favorites": favorites})
+
+
+@login_required
+def member(request):
+    """會員中心：個人資料摘要、我的意見回饋、帳號功能（管帳號用）。"""
     # 我的意見回饋：登入狀態下送出的回饋，顯示處理狀態、處理說明，已處理的可回覆是否滿意
-    feedbacks = Feedback.objects.filter(user=request.user).order_by("-id")
-    return render(request, "member.html", {"enrollments": enrollments, "favorites": favorites, "feedbacks": feedbacks})
+    feedbacks = list(Feedback.objects.filter(user=request.user).order_by("-id"))
+    return render(request, "member.html", {
+        "feedbacks": feedbacks,
+        "pending_count": sum(1 for f in feedbacks if not f.handled_at),
+        "enrollment_count": Enrollment.objects.filter(user=request.user).count(),
+        "favorite_count": Course.objects.filter(favorited_by__user=request.user).count(),
+    })

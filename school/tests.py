@@ -51,13 +51,24 @@ class HomeAndNavTests(TestCase):
         self.assertIn("目前沒有轉學考考試資訊", html)
         self.assertIn("課程建置中", html)
 
-    def test_username_link_goes_to_account_settings_not_member(self):
+    def test_learning_and_member_are_separate_pages(self):
+        """雲端學習（上課）和會員中心（帳號、回饋）是兩個不同頁面，導覽列各一個入口。"""
         user = User.objects.create_user("wang01", password="abc123", first_name="小明")
         self.client.force_login(user)
-        html = self.client.get("/member/").content.decode()
+        html = self.client.get("/learning/").content.decode()
         nav = html[html.index('id="siteNav"'):html.index("</nav>", html.index('id="siteNav"'))]
-        self.assertIn('class="nav-link nav-member" href="/account/"', nav)
-        self.assertEqual(nav.count('href="/member/"'), 1)     # 會員中心只剩「雲端學習」一個入口
+        self.assertEqual(nav.count('href="/learning/"'), 1)                 # 雲端學習
+        self.assertIn('class="nav-link nav-member" href="/member/"', nav)   # 使用者名稱 → 會員中心
+        self.assertEqual(nav.count('href="/member/"'), 1)
+        self.assertIn("我的收藏課程", html)
+        self.assertNotIn("我的意見回饋", html)
+        member = self.client.get("/member/").content.decode()
+        self.assertIn("我的意見回饋", member)
+        self.assertIn("帳號功能", member)
+        self.assertNotIn("課程單元與下載區", member)
+
+    def test_learning_requires_login(self):
+        self.assertRedirects(self.client.get("/learning/"), "/login/?next=/learning/", fetch_redirect_response=False)
 
 
 class MoreCoursesMigrationTests(TestCase):

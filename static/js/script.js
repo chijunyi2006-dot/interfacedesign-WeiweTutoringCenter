@@ -61,7 +61,9 @@ document.addEventListener("click", event => {
 document.querySelectorAll(".site-nav a.nav-link").forEach(link => {
   if (link.getAttribute("href").startsWith("#")) return;
   const url = new URL(link.href);
-  if (url.pathname !== "/" && location.pathname.startsWith(url.pathname)) {
+  // data-nav-also：其他也算這個連結的網址開頭（例如使用者名稱＝會員中心，/account/ 底下的頁面也算）
+  const also = link.dataset.navAlso ? [link.dataset.navAlso] : [];
+  if (url.pathname !== "/" && [url.pathname, ...also].some(p => location.pathname.startsWith(p))) {
     link.setAttribute("aria-current", "page");
   }
 });
