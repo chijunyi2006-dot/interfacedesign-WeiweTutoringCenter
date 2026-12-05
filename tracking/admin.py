@@ -4,6 +4,7 @@ from django.contrib import admin, messages
 from django.contrib.admin import helpers
 from django.template.response import TemplateResponse
 from django.utils import timezone
+from django.utils.html import format_html
 
 from .models import Feedback, UIEvent
 
@@ -59,8 +60,9 @@ class FeedbackAdmin(admin.ModelAdmin):
     """
 
     form = FeedbackAdminForm
-    list_display = ("id", "group_no", "student_id", "name", "member", "features_label", "rating", "short_comment",
-                    "created_at", "status", "satisfaction_display")
+    # 意見放在前面、填寫人資料合併成一欄，窄螢幕不用捲到最右邊才看得到意見
+    list_display = ("id", "submitter", "short_comment", "features_label", "rating", "created_short", "status",
+                    "satisfaction_display")
     list_filter = (("handled_at", admin.EmptyFieldListFilter), "satisfaction", "group_no", "rating")
     search_fields = ("student_id", "name", "comment", "user__username", "handled_note")
     readonly_fields = ("id", "student_id", "name", "group_no", "user", "page_id", "features_label", "rating", "comment",
@@ -72,9 +74,15 @@ class FeedbackAdmin(admin.ModelAdmin):
     )
     actions = ["mark_handled", "mark_unhandled", "delete_selected"]
 
-    @admin.display(description="會員帳號", ordering="user__username")
-    def member(self, obj):
-        return obj.user.username if obj.user_id else "（未登入送出）"
+    class Media:
+        css = {"all": ("css/admin_feedback.css",)}   # 清單欄寬：意見欄夠寬、短欄位不換行
+
+    @admin.display(description="填寫人", ordering="group_no")
+    def submitter(self, obj):
+        """第 N 組 / 學號 姓名 / 會員帳號（或未登入），分三行顯示"""
+        member = obj.user.username if obj.user_id else "未登入"
+        return format_html('第 {} 組<br>{} {}<br><span class="fb-member">{}</span>',
+                           obj.group_no, obj.student_id, obj.name, member)
 
     @admin.display(description="操作的功能")
     def features_label(self, obj):
@@ -82,7 +90,13 @@ class FeedbackAdmin(admin.ModelAdmin):
 
     @admin.display(description="意見")
     def short_comment(self, obj):
-        return obj.comment[:40]
+        """最多顯示 80 字，滑鼠移上去看全文；點進單筆可看完整內容"""
+        text = obj.comment if len(obj.comment) <= 80 else obj.comment[:80] + "…"
+        return format_html('<span title="{}">{}</span>', obj.comment, text)
+
+    @admin.display(description="送出時間", ordering="created_at")
+    def created_short(self, obj):
+        return timezone.localtime(obj.created_at).strftime("%m-%d %H:%M")
 
     @admin.display(description="狀態", ordering="handled_at")
     def status(self, obj):

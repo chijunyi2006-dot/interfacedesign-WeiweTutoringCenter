@@ -1,0 +1,12 @@
+/*
+  後台「意見回饋」清單的版面（tracking/admin.py 的 FeedbackAdmin.Media 載入）。
+  意見欄放在第三欄、給足寬度正常換行；填寫人合併成一欄；短欄位不換行。
+*/
+#result_list td.field-short_comment,
+#result_list th.column-short_comment { min-width: 18em; max-width: 34em; }
+#result_list td.field-short_comment { white-space: normal; line-height: 1.6; font-size: 13px; color: var(--body-fg); }
+#result_list td.field-submitter { white-space: nowrap; line-height: 1.5; }
+#result_list td.field-submitter .fb-member { color: var(--body-quiet-color); font-size: 11px; }
+#result_list td.field-features_label { min-width: 7em; max-width: 11em; white-space: normal; }
+#result_list td.field-rating, #result_list td.field-created_short,
+#result_list td.field-status, #result_list td.field-satisfaction_display { white-space: nowrap; }
