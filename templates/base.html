@@ -32,6 +32,9 @@
       <nav id="siteNav" class="site-nav" aria-label="主選單">
         <button class="nav-close" type="button" aria-label="關閉選單">{% include "partials/icon.html" with name="x" cls="icon-lg" %}</button>
 
+        <!-- 首頁：使用者回饋「註冊、查完課程後不會想到點 Logo 回首頁」，導覽列第一項直接放首頁 -->
+        <a class="nav-link" href="{% url 'home' %}">{% include "partials/icon.html" with name="home" %}首頁</a>
+
         <div class="nav-dropdown">
           <button class="nav-link dropdown-toggle" type="button" aria-expanded="false">
             {% include "partials/icon.html" with name="book" %}主要課程{% include "partials/icon.html" with name="chevron-down" cls="icon-sm caret" %}

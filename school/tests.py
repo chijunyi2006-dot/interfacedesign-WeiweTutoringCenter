@@ -160,3 +160,19 @@ class FeedbackImprovementTests(TestCase):
 
     def test_course_detail_shows_class_time(self):
         self.assertContains(self.client.get(f"/courses/{self.ds.id}/"), "<b>上課時間：</b>週六 09:00–12:00", html=False)
+
+
+@override_settings(STORAGES={
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+})
+class NavHomeLinkTests(TestCase):
+    """使用者回饋：註冊、查完課程後不會想到點 Logo 回首頁 → 導覽列第一項放「首頁」。"""
+
+    def test_nav_has_home_link_first(self):
+        for path in ("/", "/courses/", "/register/"):
+            html = self.client.get(path).content.decode()
+            nav = html[html.index('id="siteNav"'):]
+            first_link = nav[nav.index('<a class="nav-link"'):]
+            self.assertTrue(first_link.startswith('<a class="nav-link" href="/">'), path)
+            self.assertIn("首頁</a>", first_link[:400])

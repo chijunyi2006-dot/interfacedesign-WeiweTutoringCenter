@@ -96,7 +96,7 @@ img, iframe { max-width: 100%; }
 
 .nav-link {
   display: inline-flex; align-items: center; gap: 6px;
-  padding: 8px 12px; border-radius: 8px; text-decoration: none; background: none; border: 0;
+  padding: 8px 9px; border-radius: 8px; text-decoration: none; background: none; border: 0;
   font: inherit; color: var(--ink); cursor: pointer; white-space: nowrap;
 }
 .nav-link > .icon:first-child { color: var(--navy); }
@@ -116,7 +116,10 @@ img, iframe { max-width: 100%; }
 
 /* ---------- ② 電腦版（預設）：橫向選單，主要課程往下展開 ---------- */
 .header-inner { display: flex; align-items: center; gap: 16px; min-height: 76px; }
-.site-nav { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+/* 導覽列多了「首頁」：頁首容器放寬到 1240px，Logo 名稱與登入按鈕不換行 */
+.container.header-inner { width: min(1240px, 100% - 32px); }
+.brand-name, .nav-login, .nav-logout .btn { white-space: nowrap; }
+.site-nav { margin-left: auto; display: flex; align-items: center; gap: 4px; }  /* 多了「首頁」，項目間距收窄一點，1180px 以上仍排得下一行 */
 .nav-logout { margin: 0; }
 .nav-login { margin-left: 6px; }
 .dropdown-menu {

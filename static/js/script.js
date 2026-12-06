@@ -63,7 +63,11 @@ document.querySelectorAll(".site-nav a.nav-link").forEach(link => {
   const url = new URL(link.href);
   // data-nav-also：其他也算這個連結的網址開頭（例如使用者名稱＝會員中心，/account/ 底下的頁面也算）
   const also = link.dataset.navAlso ? [link.dataset.navAlso] : [];
-  if (url.pathname !== "/" && [url.pathname, ...also].some(p => location.pathname.startsWith(p))) {
+  // 首頁（/）只在首頁本身標示；其他連結用網址開頭比對（/courses/ 也包含 /courses/3/）
+  const current = url.pathname === "/"
+    ? location.pathname === "/"
+    : [url.pathname, ...also].some(p => location.pathname.startsWith(p));
+  if (current) {
     link.setAttribute("aria-current", "page");
   }
 });
