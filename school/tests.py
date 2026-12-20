@@ -176,3 +176,17 @@ class NavHomeLinkTests(TestCase):
             first_link = nav[nav.index('<a class="nav-link"'):]
             self.assertTrue(first_link.startswith('<a class="nav-link" href="/">'), path)
             self.assertIn("首頁</a>", first_link[:400])
+
+
+@override_settings(STORAGES={
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+})
+class HomeGuideTests(TestCase):
+    """使用者回饋 #26：剛進來資訊太多、沒有說明 → 首頁三步驟引導＋各區塊一句說明。"""
+
+    def test_home_has_steps_and_section_descriptions(self):
+        html = self.client.get("/").content.decode()
+        self.assertIn('class="hero-steps"', html)
+        self.assertIn("選你的身分或考試類別", html)
+        self.assertGreaterEqual(html.count('class="section-desc'), 4)

@@ -11,6 +11,12 @@
       <span>雲端學院　效果卓越</span>
     </h1>
     <p class="hero-sub">研究所｜轉學考｜公職・國營　實體、直播、雲端隨選三種上課方式</p>
+    <!-- 第一次來的引導（使用者回饋 #26：「剛進來資訊太多，沒說明不知道想表達什麼」）：三步驟說明這個網站能做什麼 -->
+    <ol class="hero-steps" aria-label="三步驟使用本站">
+      <li><b>1</b><span>選你的身分或考試類別</span></li>
+      <li><b>2</b><span>看課程費用、上課時間，勾選比較</span></li>
+      <li><b>3</b><span><a href="{% url 'contact' %}">免費諮詢</a>，或登入<a href="{% url 'learning' %}">雲端學習</a>上課</span></li>
+    </ol>
   </div>
 </section>
 
@@ -18,6 +24,7 @@
 <section class="identity">
   <div class="container">
     <h2 class="pill-title">歡迎光臨！請依您的身分選擇</h2>
+    <p class="section-desc center">不知道從哪裡開始？選一個最接近你的身分，直接帶你到對應的課程或師資。</p>
     <div class="identity-grid">
       <a class="identity-card" href="{% url 'course_list' %}?category=研究所">
         <strong>我是家長</strong>
@@ -39,6 +46,7 @@
 <section class="exam-categories" aria-labelledby="exam-cat-title">
   <div class="container">
     <h2 class="bar-title" id="exam-cat-title">{% include "partials/icon.html" with name="layers" %}依考試類別找課程</h2>
+    <p class="section-desc">已經知道要考什麼？點類別或科系，看該類全部方案、費用與上課時間。</p>
     <div class="exam-cat-grid">
       {% for cat in exam_groups %}
         <article class="exam-cat-card">
@@ -63,6 +71,7 @@
 <section class="news">
   <div class="container">
     <h2 class="hot-badge">{% include "partials/icon.html" with name="flame" %}Hot News</h2>
+    <p class="section-desc">補習班公告，以及各類考試的報名與考試日期；點標題可展開或收合。</p>
     <div class="news-grid">
       <details class="accordion accordion-amber" open>
         <summary>{% include "partials/icon.html" with name="megaphone" %}最新消息</summary>
@@ -107,6 +116,7 @@
       <h2 class="bar-title">熱門課程方案</h2>
       <a class="link-more" href="{% url 'course_list' %}">查看全部方案{% include "partials/icon.html" with name="arrow-right" %}</a>
     </div>
+    <p class="section-desc">目前最多人報名的方案，點卡片看各方案費用與上課時間。</p>
     <div class="card-grid">
       {% for course in featured_courses %}
         <a class="course-card" href="{% url 'course_detail' course.id %}">

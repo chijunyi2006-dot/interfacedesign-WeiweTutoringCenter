@@ -181,6 +181,16 @@ img, iframe { max-width: 100%; }
 .hero-title { margin: 0; font-size: clamp(1.9rem, 6vw, 3.6rem); font-weight: 900; letter-spacing: .08em; }
 .hero-title span { display: block; text-shadow: 3px 3px 0 #fff; }
 .hero-sub { margin: 16px 0 0; color: #6b4a14; font-weight: 600; }
+/* 首頁三步驟引導（使用者回饋：剛進來資訊太多、不知道網站想表達什麼） */
+.hero-steps { list-style: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 14px; margin: 22px auto 0; padding: 0; }
+.hero-steps li { display: flex; align-items: center; gap: 8px; padding: 8px 16px 8px 8px; border-radius: 999px;
+  background: rgba(255,255,255,.75); color: #4a3510; font-weight: 600; font-size: .95rem; }
+.hero-steps b { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%;
+  background: var(--navy); color: #fff; font-size: .85rem; }
+.hero-steps a { color: var(--navy); }
+/* 各區塊標題下的一句說明 */
+.section-desc { margin: -6px 0 16px; color: var(--muted, #5b6170); font-size: .95rem; }
+.section-desc.center { text-align: center; }
 
 /* ---------- 身分分流 ---------- */
 .identity { padding: 36px 0; border-bottom: 1px solid var(--line); text-align: center; }
