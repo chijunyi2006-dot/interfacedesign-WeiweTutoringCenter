@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.title }}{% endblock %}
+
+{% block content %}
+<!-- 單則消息（/news/<id>/，school/views.py 的 news_detail）：首頁 Hot News 每一則都連到這裡（使用者回饋：公告點不進去看訊息） -->
+<div class="container page">
+  <nav class="breadcrumb" aria-label="麵包屑">
+    <a href="{% url 'home' %}">{% include "partials/icon.html" with name="home" %}首頁</a>{% include "partials/icon.html" with name="chevron-right" cls="icon-sm sep" %}
+    <a href="{% url 'news_list' %}?category={{ item.category|urlencode }}">{{ item.get_category_display }}</a>{% include "partials/icon.html" with name="chevron-right" cls="icon-sm sep" %}
+    <span>{{ item.title }}</span>
+  </nav>
+
+  <article class="news-article">
+    <h1 class="page-title">{{ item.title }}</h1>
+    <p class="news-meta">
+      <time datetime="{{ item.date|date:'Y-m-d' }}">{{ item.date|date:"Y 年 n 月 j 日" }}</time>
+      <span class="news-cat">{{ item.get_category_display }}</span>
+    </p>
+    <div class="news-content">
+      {% if item.content %}
+        {{ item.content|linebreaks }}
+      {% else %}
+        <p class="muted">這則公告沒有更多說明。想了解詳情，歡迎<a href="{% url 'contact' %}">填表詢問</a>或點右下角 LINE 專人諮詢。</p>
+      {% endif %}
+    </div>
+
+    {% if others %}
+      <section class="news-others" aria-labelledby="news-others-title">
+        <h2 class="bar-title bar-sm" id="news-others-title">其他{{ item.get_category_display }}</h2>
+        <ul class="news-table">
+          {% for o in others %}
+            <li><a href="{% url 'news_detail' o.id %}"><time datetime="{{ o.date|date:'Y-m-d' }}">{{ o.date|date:"Y-m-d" }}</time><span class="news-title">{{ o.title }}</span></a></li>
+          {% endfor %}
+        </ul>
+      </section>
+    {% endif %}
+
+    <p style="margin-top:24px;">
+      <a class="btn btn-soft btn-sm" href="{% url 'news_list' %}">← 回到全部消息</a>
+      <a class="btn btn-outline btn-sm" href="{% url 'home' %}#news">回首頁</a>
+    </p>
+  </article>
+</div>
+{% endblock %}

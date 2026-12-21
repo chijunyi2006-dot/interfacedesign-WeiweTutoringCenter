@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}消息公告{% endblock %}
+
+{% block content %}
+<!-- 消息公告列表（/news/，school/views.py 的 news_list）：首頁 Hot News 的「查看全部消息」連到這裡；上方分類可切換，資料在後台「消息公告」新增 -->
+<div class="container page">
+  <nav class="breadcrumb" aria-label="麵包屑">
+    <a href="{% url 'home' %}">{% include "partials/icon.html" with name="home" %}首頁</a>{% include "partials/icon.html" with name="chevron-right" cls="icon-sm sep" %}
+    <span>消息公告</span>
+  </nav>
+  <h1 class="page-title">消息公告</h1>
+
+  <nav class="news-tabs" aria-label="消息分類">
+    <a href="{% url 'news_list' %}"{% if not current %} aria-current="page"{% endif %}>全部</a>
+    {% for value, label in categories %}
+      <a href="{% url 'news_list' %}?category={{ value|urlencode }}"{% if current == value %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+  </nav>
+
+  <ul class="news-table">
+    {% for item in news_items %}
+      <li>
+        <a href="{% url 'news_detail' item.id %}">
+          <time datetime="{{ item.date|date:'Y-m-d' }}">{{ item.date|date:"Y-m-d" }}</time>
+          <span class="news-cat">{{ item.get_category_display }}</span>
+          <span class="news-title">{{ item.title }}</span>
+        </a>
+      </li>
+    {% empty %}
+      <li class="empty"><p class="muted" style="padding:14px 4px;">這個分類目前沒有消息。</p></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}

@@ -143,3 +143,24 @@ def member(request):
         "enrollment_count": Enrollment.objects.filter(user=request.user).count(),
         "favorite_count": Course.objects.filter(favorited_by__user=request.user).count(),
     })
+
+
+def news_list(request):
+    """全部消息公告（使用者回饋：首頁公告點不進去看內容）。?category= 可只看某一類。"""
+    categories = [value for value, _ in News.NEWS_CATEGORY_CHOICES]
+    current = request.GET.get("category", "")
+    news = News.objects.all()
+    if current in categories:
+        news = news.filter(category=current)
+    else:
+        current = ""
+    return render(request, "news_list.html", {
+        "news_items": news, "categories": News.NEWS_CATEGORY_CHOICES, "current": current,
+    })
+
+
+def news_detail(request, pk):
+    """單則消息：標題、日期、分類、內容，下方列同分類的其他消息。"""
+    item = get_object_or_404(News, pk=pk)
+    others = News.objects.filter(category=item.category).exclude(pk=item.pk)[:5]
+    return render(request, "news_detail.html", {"item": item, "others": others})

@@ -190,3 +190,37 @@ class HomeGuideTests(TestCase):
         self.assertIn('class="hero-steps"', html)
         self.assertIn("選你的身分或考試類別", html)
         self.assertGreaterEqual(html.count('class="section-desc'), 4)
+
+
+@override_settings(STORAGES={
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+})
+class NewsPageTests(TestCase):
+    """使用者回饋：首頁公告點不進去看訊息 → 每則消息有內容頁，另有全部消息列表。"""
+
+    def setUp(self):
+        from datetime import date
+        from school.models import News
+        self.n1 = News.objects.create(category="最新消息", title="寒假班開始報名", date=date(2026, 12, 20),
+                                      content="第一行說明\n第二行說明")
+        self.n2 = News.objects.create(category="研究所考試資訊", title="研究所考試日期公告", date=date(2026, 12, 18))
+
+    def test_home_items_link_to_detail(self):
+        html = self.client.get("/").content.decode()
+        self.assertIn(f'href="/news/{self.n1.id}/"', html)
+        self.assertIn(f'href="/news/{self.n2.id}/"', html)
+        self.assertIn('href="/news/"', html)
+
+    def test_detail_shows_content_and_fallback(self):
+        html = self.client.get(f"/news/{self.n1.id}/").content.decode()
+        self.assertIn("寒假班開始報名", html)
+        self.assertIn("第一行說明<br>第二行說明", html)
+        empty = self.client.get(f"/news/{self.n2.id}/").content.decode()
+        self.assertIn("這則公告沒有更多說明", empty)
+        self.assertEqual(self.client.get("/news/9999/").status_code, 404)
+
+    def test_list_filters_by_category(self):
+        html = self.client.get("/news/?category=研究所考試資訊").content.decode()
+        self.assertIn("研究所考試日期公告", html)
+        self.assertNotIn("寒假班開始報名", html)

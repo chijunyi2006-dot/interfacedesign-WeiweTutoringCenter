@@ -68,20 +68,22 @@
 </section>
 
 <!-- ===== Hot News：兩個可收合區塊 ===== -->
-<section class="news">
+<section class="news" id="news">
   <div class="container">
     <h2 class="hot-badge">{% include "partials/icon.html" with name="flame" %}Hot News</h2>
-    <p class="section-desc">補習班公告，以及各類考試的報名與考試日期；點標題可展開或收合。</p>
+    <p class="section-desc">補習班公告，以及各類考試的報名與考試日期；點任一則消息可看完整內容。</p>
     <div class="news-grid">
       <details class="accordion accordion-amber" open>
         <summary>{% include "partials/icon.html" with name="megaphone" %}最新消息</summary>
         <ul class="news-list">
           {% for news in latest_news %}
-            <li><time datetime="{{ news.date|date:'Y-m-d' }}">{{ news.date|date:"m/d" }}</time>{{ news.title }}</li>
+            <!-- 每則可點進去看內容（使用者回饋：公告點不進去看訊息） -->
+            <li><a href="{% url 'news_detail' news.id %}"><time datetime="{{ news.date|date:'Y-m-d' }}">{{ news.date|date:"m/d" }}</time>{{ news.title }}</a></li>
           {% empty %}
             <li class="empty">目前沒有最新消息。</li>
           {% endfor %}
         </ul>
+        <a class="link-more news-more" href="{% url 'news_list' %}">查看全部消息{% include "partials/icon.html" with name="arrow-right" %}</a>
       </details>
 
       <!-- 考試資訊：研究所／轉學考／公職・國營各一組（後台「消息公告」選對應分類即可新增） -->
@@ -96,7 +98,7 @@
               </div>
               <ul class="news-list">
                 {% for news in group.news %}
-                  <li><time datetime="{{ news.date|date:'Y-m-d' }}">{{ news.date|date:"m/d" }}</time>{{ news.title }}</li>
+                  <li><a href="{% url 'news_detail' news.id %}"><time datetime="{{ news.date|date:'Y-m-d' }}">{{ news.date|date:"m/d" }}</time>{{ news.title }}</a></li>
                 {% empty %}
                   <li class="empty">目前沒有{{ group.label }}考試資訊。</li>
                 {% endfor %}
